@@ -1,5 +1,8 @@
 import { assertEquals, assertExists } from "@std/assert";
-import { EuToUsaPhoneConverter, type EUPhone, type USAPhone } from "../../../src/converters/phone/eu-to-usa-phone.ts";
+import {
+  type EUPhone,
+  EuToUsaPhoneConverter,
+} from "../../../src/converters/phone/eu-to-usa-phone.ts";
 import { Result } from "../../../src/shared/types/result.ts";
 
 Deno.test("EuToUsaPhoneConverter", async (t) => {
@@ -13,7 +16,7 @@ Deno.test("EuToUsaPhoneConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const phone = result.value;
@@ -36,7 +39,7 @@ Deno.test("EuToUsaPhoneConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const phone = result.value;
@@ -54,7 +57,7 @@ Deno.test("EuToUsaPhoneConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const phone = result.value;
@@ -71,7 +74,7 @@ Deno.test("EuToUsaPhoneConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const phone = result.value;
@@ -87,7 +90,7 @@ Deno.test("EuToUsaPhoneConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const phone = result.value;
@@ -103,7 +106,7 @@ Deno.test("EuToUsaPhoneConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const phone = result.value;
@@ -118,14 +121,14 @@ Deno.test("EuToUsaPhoneConverter", async (t) => {
     };
 
     const result = await converter.convert(invalidInput as any);
-    
+
     assertEquals(Result.isErr(result), true);
   });
 
   await t.step("should parse EU phone string", () => {
     const phoneString = "+44 20 7123 4567 ext. 123";
     const parsed = converter.parseEUPhone(phoneString);
-    
+
     assertExists(parsed);
     assertEquals(parsed!.countryCode, "44");
     assertEquals(parsed!.number, "20 7123 4567");
@@ -135,7 +138,7 @@ Deno.test("EuToUsaPhoneConverter", async (t) => {
   await t.step("should parse EU phone string without extension", () => {
     const phoneString = "+33 1 42 86 83 02";
     const parsed = converter.parseEUPhone(phoneString);
-    
+
     assertExists(parsed);
     assertEquals(parsed!.countryCode, "33");
     assertEquals(parsed!.number, "1 42 86 83 02");
@@ -156,7 +159,7 @@ Deno.test("EuToUsaPhoneConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const phone = result.value;
@@ -168,7 +171,7 @@ Deno.test("EuToUsaPhoneConverter", async (t) => {
 
   await t.step("should return metadata", () => {
     const metadata = converter.getMetadata();
-    
+
     assertEquals(metadata.name, "EU to USA Phone Converter");
     assertEquals(metadata.inputType, "EUPhone");
     assertEquals(metadata.outputType, "USAPhone");

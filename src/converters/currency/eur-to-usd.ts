@@ -1,18 +1,13 @@
 import { Decimal } from "decimal.js";
 import {
+  ConversionError,
   Converter,
   ConverterConfig,
   ConverterMetadata,
-  ConversionError,
   ErrorCode,
   Result,
 } from "../../shared/types/index.ts";
-import {
-  EURAmount,
-  EURAmountSchema,
-  ExchangeRate,
-  USDAmount,
-} from "./types.ts";
+import { EURAmount, EURAmountSchema, ExchangeRate, USDAmount } from "./types.ts";
 
 /**
  * Converts EUR amounts to USD with precision handling and caching
@@ -129,10 +124,10 @@ export class EurToUsdConverter implements Converter<EURAmount, USDAmount> {
     // Fetch new rate
     try {
       const rate = await this.fetchExchangeRate(from, to);
-      
+
       // Update cache
       this.cache.set(cacheKey, rate);
-      
+
       return rate;
     } catch (error) {
       // Use fallback rate if API fails

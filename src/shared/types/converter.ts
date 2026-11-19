@@ -53,6 +53,8 @@ export interface ConverterMetadata {
   inputType: string;
   outputType: string;
   description: string;
+  /** Optional feature tags */
+  features?: string[];
   performanceTarget: {
     p50: number;
     p95: number;

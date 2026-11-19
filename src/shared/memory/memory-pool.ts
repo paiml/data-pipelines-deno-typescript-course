@@ -76,7 +76,7 @@ export class MemoryPool {
    */
   private initialize(): void {
     const initialChunks = Math.ceil(this.config.initialSize / this.config.chunkSize);
-    
+
     for (let i = 0; i < initialChunks; i++) {
       this.createChunk();
     }
@@ -91,7 +91,7 @@ export class MemoryPool {
     try {
       // Find suitable free chunk
       let chunkId = this.findFreeChunk(size);
-      
+
       if (!chunkId) {
         // Try to grow pool if within limits
         if (this.canGrow()) {
@@ -126,7 +126,7 @@ export class MemoryPool {
     try {
       // Find chunk by buffer reference (simplified approach)
       const chunkId = this.findChunkByBuffer(buffer);
-      
+
       if (!chunkId) {
         return Result.err(new Error("Buffer not found in pool"));
       }
@@ -218,7 +218,7 @@ export class MemoryPool {
       // Add back needed free chunks
       const targetFreeChunks = Math.ceil(this.stats.totalSize * 0.2 / this.config.chunkSize);
       const currentFreeChunks = this.freeChunks.size;
-      
+
       for (let i = currentFreeChunks; i < targetFreeChunks; i++) {
         if (this.canGrow()) {
           this.createChunk();
@@ -237,14 +237,14 @@ export class MemoryPool {
    */
   getMemoryReport(): any {
     const stats = this.getStats();
-    
+
     return {
       pool: {
         totalSize: this.formatBytes(stats.totalSize),
         allocatedSize: this.formatBytes(stats.allocatedSize),
         freeSize: this.formatBytes(stats.freeSize),
-        utilization: ((stats.allocatedSize / stats.totalSize) * 100).toFixed(2) + '%',
-        fragmentation: (stats.fragmentation * 100).toFixed(2) + '%',
+        utilization: ((stats.allocatedSize / stats.totalSize) * 100).toFixed(2) + "%",
+        fragmentation: (stats.fragmentation * 100).toFixed(2) + "%",
       },
       chunks: {
         total: stats.chunkCount,
@@ -331,8 +331,11 @@ export class MemoryPool {
    * Grow memory pool
    */
   private growPool(): void {
-    const growthChunks = Math.max(1, Math.ceil(this.stats.chunkCount * (this.config.growthFactor - 1)));
-    
+    const growthChunks = Math.max(
+      1,
+      Math.ceil(this.stats.chunkCount * (this.config.growthFactor - 1)),
+    );
+
     for (let i = 0; i < growthChunks && this.canGrow(); i++) {
       this.createChunk();
     }
@@ -351,7 +354,7 @@ export class MemoryPool {
    */
   private shrinkPool(): void {
     const targetSize = Math.ceil(this.stats.allocatedChunks * 1.5); // Keep 50% headroom
-    
+
     while (this.chunks.size > targetSize && this.freeChunks.size > 1) {
       const chunkId = Array.from(this.freeChunks)[0];
       this.removeChunk(chunkId);
@@ -365,14 +368,14 @@ export class MemoryPool {
     this.stats.chunkCount = this.chunks.size;
     this.stats.freeChunks = this.freeChunks.size;
     this.stats.allocatedChunks = this.stats.chunkCount - this.stats.freeChunks;
-    
+
     this.stats.totalSize = this.stats.chunkCount * this.config.chunkSize;
     this.stats.allocatedSize = this.stats.allocatedChunks * this.config.chunkSize;
     this.stats.freeSize = this.stats.freeChunks * this.config.chunkSize;
 
     // Calculate fragmentation
-    this.stats.fragmentation = this.stats.freeChunks > 0 
-      ? 1 - (this.stats.freeSize / this.stats.totalSize) 
+    this.stats.fragmentation = this.stats.freeChunks > 0
+      ? 1 - (this.stats.freeSize / this.stats.totalSize)
       : 0;
   }
 
@@ -380,7 +383,7 @@ export class MemoryPool {
    * Format bytes for human reading
    */
   private formatBytes(bytes: number): string {
-    const units = ['B', 'KB', 'MB', 'GB'];
+    const units = ["B", "KB", "MB", "GB"];
     let size = bytes;
     let unitIndex = 0;
 

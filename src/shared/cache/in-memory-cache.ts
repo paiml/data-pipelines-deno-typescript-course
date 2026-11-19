@@ -103,7 +103,7 @@ export class InMemoryCache<T = any> implements Cache<T> {
     try {
       const prefixedKey = this.getPrefixedKey(key);
       const existed = this.data.delete(prefixedKey);
-      
+
       if (existed) {
         this.accessOrder.delete(prefixedKey);
         this.stats.size--;
@@ -173,20 +173,20 @@ export class InMemoryCache<T = any> implements Cache<T> {
   async keys(pattern?: string): Promise<Result<string[], Error>> {
     try {
       const allKeys = Array.from(this.data.keys());
-      
+
       if (!pattern) {
-        return Result.ok(allKeys.map(key => this.stripPrefix(key)));
+        return Result.ok(allKeys.map((key) => this.stripPrefix(key)));
       }
 
       // Simple pattern matching (supports * wildcard)
       const regex = new RegExp(
         pattern.replace(/\*/g, ".*").replace(/\?/g, "."),
-        "i"
+        "i",
       );
 
       const matchingKeys = allKeys
-        .filter(key => regex.test(this.stripPrefix(key)))
-        .map(key => this.stripPrefix(key));
+        .filter((key) => regex.test(this.stripPrefix(key)))
+        .map((key) => this.stripPrefix(key));
 
       return Result.ok(matchingKeys);
     } catch (error) {

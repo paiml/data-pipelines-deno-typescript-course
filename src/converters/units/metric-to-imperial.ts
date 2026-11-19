@@ -1,9 +1,9 @@
 import { Decimal } from "decimal.js";
 import {
+  ConversionError,
   Converter,
   ConverterConfig,
   ConverterMetadata,
-  ConversionError,
   ErrorCode,
   Result,
 } from "../../shared/types/index.ts";
@@ -19,7 +19,8 @@ import {
 /**
  * Converts metric units to imperial units with precision handling
  */
-export class MetricToImperialConverter implements Converter<MetricMeasurement, ImperialMeasurement> {
+export class MetricToImperialConverter
+  implements Converter<MetricMeasurement, ImperialMeasurement> {
   private readonly conversions: Map<string, UnitConversion>;
 
   constructor() {
@@ -59,7 +60,7 @@ export class MetricToImperialConverter implements Converter<MetricMeasurement, I
 
       const conversionKey = `${input.unit}-${imperialUnit}`;
       const conversion = this.conversions.get(conversionKey);
-      
+
       if (!conversion) {
         return Result.err(
           new ConversionError(
@@ -146,16 +147,16 @@ export class MetricToImperialConverter implements Converter<MetricMeasurement, I
       [MetricUnit.CENTIMETER]: ImperialUnit.INCH,
       [MetricUnit.METER]: ImperialUnit.FOOT,
       [MetricUnit.KILOMETER]: ImperialUnit.MILE,
-      
+
       // Weight
       [MetricUnit.GRAM]: ImperialUnit.OUNCE,
       [MetricUnit.KILOGRAM]: ImperialUnit.POUND,
       [MetricUnit.TONNE]: ImperialUnit.TON,
-      
+
       // Volume
       [MetricUnit.MILLILITER]: ImperialUnit.FLUID_OUNCE,
       [MetricUnit.LITER]: ImperialUnit.GALLON,
-      
+
       // Temperature
       [MetricUnit.CELSIUS]: ImperialUnit.FAHRENHEIT,
     };
@@ -173,25 +174,25 @@ export class MetricToImperialConverter implements Converter<MetricMeasurement, I
       { from: MetricUnit.CENTIMETER, to: ImperialUnit.INCH, factor: 0.393701 },
       { from: MetricUnit.METER, to: ImperialUnit.FOOT, factor: 3.28084 },
       { from: MetricUnit.KILOMETER, to: ImperialUnit.MILE, factor: 0.621371 },
-      
+
       // Weight conversions
       { from: MetricUnit.GRAM, to: ImperialUnit.OUNCE, factor: 0.035274 },
       { from: MetricUnit.KILOGRAM, to: ImperialUnit.POUND, factor: 2.20462 },
       { from: MetricUnit.TONNE, to: ImperialUnit.TON, factor: 1.10231 },
-      
+
       // Volume conversions
       { from: MetricUnit.MILLILITER, to: ImperialUnit.FLUID_OUNCE, factor: 0.033814 },
       { from: MetricUnit.LITER, to: ImperialUnit.GALLON, factor: 0.264172 },
-      
+
       // Temperature conversion (special case with offset)
-      { from: MetricUnit.CELSIUS, to: ImperialUnit.FAHRENHEIT, factor: 9/5, offset: 32 },
+      { from: MetricUnit.CELSIUS, to: ImperialUnit.FAHRENHEIT, factor: 9 / 5, offset: 32 },
     ];
 
     const map = new Map<string, UnitConversion>();
     for (const conversion of conversions) {
       map.set(`${conversion.from}-${conversion.to}`, conversion);
     }
-    
+
     return map;
   }
 
@@ -199,7 +200,7 @@ export class MetricToImperialConverter implements Converter<MetricMeasurement, I
    * Convert temperature specifically (convenience method)
    */
   celsiusToFahrenheit(celsius: number): number {
-    return (celsius * 9/5) + 32;
+    return (celsius * 9 / 5) + 32;
   }
 
   /**

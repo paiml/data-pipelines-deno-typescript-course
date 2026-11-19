@@ -1,5 +1,8 @@
 import { assertEquals, assertExists } from "@std/assert";
-import { EuToUsaAddressConverter, type EUAddress, type USAAddress } from "../../../src/converters/addresses/eu-to-usa-address.ts";
+import {
+  type EUAddress,
+  EuToUsaAddressConverter,
+} from "../../../src/converters/addresses/eu-to-usa-address.ts";
 import { Result } from "../../../src/shared/types/result.ts";
 
 Deno.test("EuToUsaAddressConverter", async (t) => {
@@ -14,7 +17,7 @@ Deno.test("EuToUsaAddressConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const address = result.value;
@@ -38,7 +41,7 @@ Deno.test("EuToUsaAddressConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const address = result.value;
@@ -60,7 +63,7 @@ Deno.test("EuToUsaAddressConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const address = result.value;
@@ -79,7 +82,7 @@ Deno.test("EuToUsaAddressConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const address = result.value;
@@ -96,7 +99,7 @@ Deno.test("EuToUsaAddressConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const address = result.value;
@@ -114,7 +117,7 @@ Deno.test("EuToUsaAddressConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const address = result.value;
@@ -132,14 +135,14 @@ Deno.test("EuToUsaAddressConverter", async (t) => {
     };
 
     const result = await converter.convert(invalidInput as any);
-    
+
     assertEquals(Result.isErr(result), true);
   });
 
   await t.step("should parse EU address string", () => {
     const addressString = "Hauptstraße 123\n10115 Berlin\nGermany";
     const parsed = converter.parseEUAddress(addressString);
-    
+
     assertExists(parsed);
     assertEquals(parsed!.street, "Hauptstraße 123");
     assertEquals(parsed!.postalCode, "10115");
@@ -149,7 +152,7 @@ Deno.test("EuToUsaAddressConverter", async (t) => {
 
   await t.step("should return metadata", () => {
     const metadata = converter.getMetadata();
-    
+
     assertEquals(metadata.name, "EU to USA Address Converter");
     assertEquals(metadata.inputType, "EUAddress");
     assertEquals(metadata.outputType, "USAAddress");

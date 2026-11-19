@@ -27,13 +27,12 @@ Deno.bench("EUR to USD validation only", () => {
 });
 
 Deno.bench("EUR to USD conversion - batch 100", async () => {
-  const promises = Array.from({ length: 100 }, (_, i) => 
+  const promises = Array.from({ length: 100 }, (_, i) =>
     converter.convert({
       amount: i + 1,
       currency: "EUR",
       precision: 2,
-    })
-  );
+    }));
   await Promise.all(promises);
 });
 

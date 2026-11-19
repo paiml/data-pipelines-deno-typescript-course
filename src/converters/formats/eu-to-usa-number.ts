@@ -1,8 +1,8 @@
 import {
+  ConversionError,
   Converter,
   ConverterConfig,
   ConverterMetadata,
-  ConversionError,
   ErrorCode,
   Result,
 } from "../../shared/types/index.ts";
@@ -56,7 +56,7 @@ export class EuToUsaNumberConverter implements Converter<EUNumber, USANumber> {
 
       // Parse EU number to numeric value
       const numericValue = this.parseEuNumber(input.value);
-      
+
       if (numericValue === null) {
         return Result.err(
           new ConversionError(
@@ -84,7 +84,9 @@ export class EuToUsaNumberConverter implements Converter<EUNumber, USANumber> {
     } catch (error) {
       return Result.err(
         new ConversionError(
-          `Number format conversion failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+          `Number format conversion failed: ${
+            error instanceof Error ? error.message : "Unknown error"
+          }`,
           ErrorCode.CONVERSION_FAILED,
           { input, error },
           false,
@@ -102,7 +104,7 @@ export class EuToUsaNumberConverter implements Converter<EUNumber, USANumber> {
     }
 
     const obj = input as any;
-    
+
     // Check if value is string and matches EU format
     if (typeof obj.value !== "string") {
       return false;
@@ -111,7 +113,7 @@ export class EuToUsaNumberConverter implements Converter<EUNumber, USANumber> {
     // EU format: thousands separator is dot, decimal separator is comma
     // Examples: 1.234,56 or 1.234.567,89 or 1234,5
     const euPattern = /^-?\d{1,3}(\.\d{3})*(\,\d+)?$|^-?\d+(\,\d+)?$/;
-    
+
     return euPattern.test(obj.value);
   }
 
@@ -140,8 +142,8 @@ export class EuToUsaNumberConverter implements Converter<EUNumber, USANumber> {
     try {
       // Remove thousand separators (dots) and replace decimal comma with dot
       const normalized = euNumber
-        .replace(/\./g, "")  // Remove thousand separators
-        .replace(",", ".");   // Replace decimal comma with dot
+        .replace(/\./g, "") // Remove thousand separators
+        .replace(",", "."); // Replace decimal comma with dot
 
       const decimal = new Decimal(normalized);
       return decimal.toNumber();
@@ -168,16 +170,16 @@ export class EuToUsaNumberConverter implements Converter<EUNumber, USANumber> {
     // Use Decimal for precise formatting
     const decimal = new Decimal(value);
     const rounded = decimal.toDecimalPlaces(precision, Decimal.ROUND_HALF_UP);
-    
+
     // Convert to string with fixed precision
-    let str = rounded.toFixed(precision);
-    
+    const str = rounded.toFixed(precision);
+
     // Split into integer and decimal parts
     const parts = str.split(".");
-    
+
     // Add thousand separators to integer part
     parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-    
+
     // Join back together
     return parts.join(".");
   }
@@ -190,7 +192,7 @@ export class EuToUsaNumberConverter implements Converter<EUNumber, USANumber> {
     if (numericValue === null) {
       return null;
     }
-    
+
     const precision = this.detectPrecision(euNumber);
     return this.formatUsaNumber(numericValue, precision);
   }

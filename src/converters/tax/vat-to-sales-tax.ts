@@ -1,8 +1,8 @@
 import {
+  ConversionError,
   Converter,
   ConverterConfig,
   ConverterMetadata,
-  ConversionError,
   ErrorCode,
   Result,
 } from "../../shared/types/index.ts";
@@ -171,16 +171,16 @@ export class VatToSalesTaxConverter implements Converter<EUVAT, USASalesTax> {
 
       // Get or use provided VAT rate
       const vatRate = input.vatRate ?? this.getVATRate(input.country);
-      
+
       // Calculate base amount (excluding VAT)
       const baseAmount = this.calculateBaseAmount(input.amount, vatRate, input.isInclusive);
-      
+
       // Map to US state
       const state = this.mapToUSState(input.country);
-      
+
       // Get US tax rates
       const taxRates = this.getUSTaxRates(state);
-      
+
       // Calculate US sales tax
       const stateTax = this.calculateTax(baseAmount, taxRates.state);
       const localTax = this.calculateTax(baseAmount, taxRates.avgLocal);
@@ -258,7 +258,7 @@ export class VatToSalesTaxConverter implements Converter<EUVAT, USASalesTax> {
     isInclusive: boolean,
   ): Decimal {
     const amountDecimal = new Decimal(amount);
-    
+
     if (isInclusive) {
       // Amount includes VAT, calculate base
       const divisor = new Decimal(1).plus(new Decimal(vatRate).div(100));
@@ -301,7 +301,7 @@ export class VatToSalesTaxConverter implements Converter<EUVAT, USASalesTax> {
     const subtotalDecimal = new Decimal(subtotal);
     const rates = this.getUSTaxRates(state);
     const tax = this.calculateTax(subtotalDecimal, rates.state + rates.avgLocal);
-    
+
     return {
       subtotal,
       tax: tax.toNumber(),
@@ -314,11 +314,11 @@ export class VatToSalesTaxConverter implements Converter<EUVAT, USASalesTax> {
    */
   getAllStateTaxRates(): Record<string, number> {
     const rates: Record<string, number> = {};
-    
+
     for (const [state, tax] of Object.entries(US_SALES_TAX_RATES)) {
       rates[state] = tax.state + tax.avgLocal;
     }
-    
+
     return rates;
   }
 }

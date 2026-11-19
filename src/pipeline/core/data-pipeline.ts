@@ -1,14 +1,11 @@
-import {
-  EURecord,
-  USARecord,
-  PipelineConfig,
-  PipelineMetrics,
-  DeadLetterEntry,
-} from "../types.ts";
+import { DeadLetterEntry, EURecord, PipelineConfig, PipelineMetrics, USARecord } from "../types.ts";
 import { Result } from "../../shared/types/index.ts";
 import { StreamIngestion } from "../ingestion/stream-ingestion.ts";
 import { ConverterPipeline } from "../transformation/converter-pipeline.ts";
 import { OutputWriter } from "../output/formatters.ts";
+
+/** Each config section may be supplied partially; mergeConfig fills in the defaults */
+export type PartialPipelineConfig = { [K in keyof PipelineConfig]?: Partial<PipelineConfig[K]> };
 
 /**
  * Main data pipeline orchestrator with error handling and backpressure
@@ -18,28 +15,26 @@ export class DataPipeline {
   private transformation: ConverterPipeline;
   private output: OutputWriter;
   private config: PipelineConfig;
-  
+
   private deadLetterQueue: DeadLetterEntry[] = [];
   private isRunning = false;
   private abortController: AbortController | null = null;
-  
+
   // Backpressure control
   private processingQueue: EURecord[] = [];
-  private maxQueueSize: number;
   private backpressureThreshold: number;
 
-  constructor(config?: Partial<PipelineConfig>) {
+  constructor(config?: PartialPipelineConfig) {
     this.config = this.mergeConfig(config);
-    
+
     this.ingestion = new StreamIngestion(this.config.ingestion);
     this.transformation = new ConverterPipeline(this.config.transformation);
     this.output = new OutputWriter(
       this.config.output.format,
       100,
-      this.config.output
+      this.config.output,
     );
-    
-    this.maxQueueSize = 1000;
+
     this.backpressureThreshold = 800;
   }
 
@@ -48,7 +43,7 @@ export class DataPipeline {
    */
   async processFromHttp(
     url: string,
-    options?: RequestInit
+    options?: RequestInit,
   ): Promise<PipelineMetrics> {
     const source = this.ingestion.ingestFromHttp(url, options);
     return this.process(source);
@@ -82,36 +77,35 @@ export class DataPipeline {
    * Main processing pipeline with backpressure control
    */
   private async process(
-    source: AsyncIterable<Result<EURecord, Error>>
+    source: AsyncIterable<Result<EURecord, Error>>,
   ): Promise<PipelineMetrics> {
     this.isRunning = true;
     this.abortController = new AbortController();
-    
+
     const validRecords = this.filterValidRecords(source);
     const throttled = this.applyBackpressure(validRecords);
     const transformed = this.transformation.process(throttled);
-    
+
     try {
       for await (const result of transformed) {
         if (!this.isRunning) break;
-        
+
         if (result.success) {
           await this.handleSuccess(result.value);
         } else {
-          await this.handleError(result.error, null);
+          await this.handleError(result.error, null, "transformation");
         }
       }
-      
+
       // Flush any remaining output
       await this.output.flush();
-      
     } catch (error) {
       console.error("Pipeline error:", error);
       throw error;
     } finally {
       this.isRunning = false;
     }
-    
+
     return this.transformation.getMetrics();
   }
 
@@ -119,7 +113,7 @@ export class DataPipeline {
    * Filter valid records and handle ingestion errors
    */
   private async *filterValidRecords(
-    source: AsyncIterable<Result<EURecord, Error>>
+    source: AsyncIterable<Result<EURecord, Error>>,
   ): AsyncGenerator<EURecord> {
     for await (const result of source) {
       if (result.success) {
@@ -134,20 +128,20 @@ export class DataPipeline {
    * Apply backpressure control
    */
   private async *applyBackpressure(
-    source: AsyncIterable<EURecord>
+    source: AsyncIterable<EURecord>,
   ): AsyncGenerator<EURecord> {
     for await (const record of source) {
       // Check queue size for backpressure
       while (this.processingQueue.length >= this.backpressureThreshold) {
         // Wait for queue to drain
-        await new Promise(resolve => setTimeout(resolve, 10));
-        
+        await new Promise((resolve) => setTimeout(resolve, 10));
+
         if (!this.isRunning) return;
       }
-      
+
       // Add to queue
       this.processingQueue.push(record);
-      
+
       // Process from queue
       while (this.processingQueue.length > 0 && this.isRunning) {
         const next = this.processingQueue.shift();
@@ -156,7 +150,7 @@ export class DataPipeline {
         }
       }
     }
-    
+
     // Drain remaining queue
     while (this.processingQueue.length > 0 && this.isRunning) {
       const next = this.processingQueue.shift();
@@ -183,7 +177,7 @@ export class DataPipeline {
   private async handleError(
     error: Error,
     record: unknown,
-    stage: string
+    stage: string,
   ): Promise<void> {
     const entry: DeadLetterEntry = {
       id: crypto.randomUUID(),
@@ -193,16 +187,16 @@ export class DataPipeline {
       attempts: 1,
       stage,
     };
-    
+
     if (this.config.errorHandling.deadLetterQueue) {
       // Add to dead letter queue
       this.deadLetterQueue.push(entry);
-      
+
       // Log error
       if (this.config.performance.logLevel !== "error") {
         console.error(`Error in ${stage}:`, error.message);
       }
-      
+
       // Retry if configured
       if (entry.attempts < this.config.errorHandling.maxRetries) {
         await this.retryRecord(entry);
@@ -219,21 +213,23 @@ export class DataPipeline {
   private async retryRecord(entry: DeadLetterEntry): Promise<void> {
     const delay = this.calculateBackoff(
       entry.attempts,
-      this.config.errorHandling.retryBackoff
+      this.config.errorHandling.retryBackoff,
     );
-    
-    await new Promise(resolve => setTimeout(resolve, delay));
-    
+
+    await new Promise((resolve) => setTimeout(resolve, delay));
+
     // Increment attempts
     entry.attempts++;
-    
+
     // Re-process based on stage
     if (entry.stage === "transformation" && entry.record) {
       // Retry transformation
       const result = await this.transformation.process(
-        async function* () { yield entry.record as EURecord; }()
-      ).next();
-      
+        async function* () {
+          yield entry.record as EURecord;
+        }(),
+      )[Symbol.asyncIterator]().next();
+
       if (result.value && !result.done) {
         if (result.value.success) {
           await this.handleSuccess(result.value.value);
@@ -250,10 +246,10 @@ export class DataPipeline {
    */
   private calculateBackoff(
     attempt: number,
-    strategy: "linear" | "exponential"
+    strategy: "linear" | "exponential",
   ): number {
     const baseDelay = 1000; // 1 second
-    
+
     if (strategy === "exponential") {
       return Math.min(baseDelay * Math.pow(2, attempt - 1), 30000);
     } else {
@@ -319,7 +315,7 @@ export class DataPipeline {
   /**
    * Merge configuration with defaults
    */
-  private mergeConfig(partial?: Partial<PipelineConfig>): PipelineConfig {
+  private mergeConfig(partial?: PartialPipelineConfig): PipelineConfig {
     return {
       ingestion: {
         batchSize: 100,

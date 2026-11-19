@@ -37,28 +37,28 @@ export interface PipelineConfig {
     timeout: number;
     retryAttempts: number;
   };
-  
+
   // Transformation settings
   transformation: {
     parallel: boolean;
     maxConcurrency: number;
     preserveOriginal: boolean;
   };
-  
+
   // Output settings
   output: {
     format: "json" | "csv" | "ndjson";
     compression: boolean;
     includeMetadata: boolean;
   };
-  
+
   // Error handling
   errorHandling: {
     deadLetterQueue: boolean;
     maxRetries: number;
     retryBackoff: "linear" | "exponential";
   };
-  
+
   // Performance
   performance: {
     monitoring: boolean;
@@ -87,11 +87,11 @@ export interface PipelineMetrics {
  */
 export interface StreamProcessor<TInput, TOutput> {
   process(
-    source: AsyncIterable<TInput>
+    source: AsyncIterable<TInput>,
   ): AsyncIterable<Result<TOutput, Error>>;
-  
+
   getMetrics(): PipelineMetrics;
-  
+
   reset(): void;
 }
 
@@ -100,14 +100,14 @@ export interface StreamProcessor<TInput, TOutput> {
  */
 export interface PipelineStage<TInput, TOutput> {
   name: string;
-  
+
   execute(
     input: TInput,
-    context?: PipelineContext
+    context?: PipelineContext,
   ): Promise<Result<TOutput, Error>>;
-  
+
   validate?(input: TInput): boolean;
-  
+
   getMetrics?(): Record<string, unknown>;
 }
 

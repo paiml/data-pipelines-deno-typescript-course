@@ -3,14 +3,14 @@
  */
 
 export { EurToUsdConverter } from "./currency/eur-to-usd.ts";
-export type { EURAmount, USDAmount, ExchangeRate } from "./currency/types.ts";
+export type { EURAmount, ExchangeRate, USDAmount } from "./currency/types.ts";
 
 export { MetricToImperialConverter } from "./units/metric-to-imperial.ts";
-export type { 
-  MetricMeasurement, 
-  ImperialMeasurement, 
-  MetricUnit, 
-  ImperialUnit 
+export type {
+  ImperialMeasurement,
+  ImperialUnit,
+  MetricMeasurement,
+  MetricUnit,
 } from "./units/types.ts";
 
 export { EuToUsaDateConverter } from "./dates/eu-to-usa-date.ts";

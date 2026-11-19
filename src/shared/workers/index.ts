@@ -1,2 +1,4 @@
-export { WorkerPool, WorkerTask, WorkerResult, WorkerConfig } from "./worker-pool.ts";
-export { ParallelConverter, ParallelConverterConfig } from "./parallel-converter.ts";
+export { WorkerPool } from "./worker-pool.ts";
+export type { WorkerConfig, WorkerResult, WorkerTask } from "./worker-pool.ts";
+export { ParallelConverter } from "./parallel-converter.ts";
+export type { ParallelConverterConfig } from "./parallel-converter.ts";

@@ -1,6 +1,6 @@
-import { assertEquals, assertAlmostEquals } from "@std/testing";
+import { assertAlmostEquals, assertEquals } from "@std/testing";
 import { MetricToImperialConverter } from "./metric-to-imperial.ts";
-import { MetricUnit, ImperialUnit } from "./types.ts";
+import { ImperialUnit, MetricUnit } from "./types.ts";
 import type { MetricMeasurement } from "./types.ts";
 
 Deno.test("MetricToImperialConverter", async (t) => {
@@ -14,7 +14,7 @@ Deno.test("MetricToImperialConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(result.success, true);
     if (result.success) {
       assertEquals(result.value.unit, ImperialUnit.FOOT);
@@ -32,7 +32,7 @@ Deno.test("MetricToImperialConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(result.success, true);
     if (result.success) {
       assertEquals(result.value.unit, ImperialUnit.MILE);
@@ -48,7 +48,7 @@ Deno.test("MetricToImperialConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(result.success, true);
     if (result.success) {
       assertEquals(result.value.unit, ImperialUnit.FAHRENHEIT);
@@ -64,7 +64,7 @@ Deno.test("MetricToImperialConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(result.success, true);
     if (result.success) {
       assertEquals(result.value.value, 212);
@@ -79,7 +79,7 @@ Deno.test("MetricToImperialConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(result.success, true);
     if (result.success) {
       assertEquals(result.value.value, -40); // -40°C = -40°F
@@ -94,7 +94,7 @@ Deno.test("MetricToImperialConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(result.success, true);
     if (result.success) {
       assertEquals(result.value.unit, ImperialUnit.POUND);
@@ -110,7 +110,7 @@ Deno.test("MetricToImperialConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(result.success, true);
     if (result.success) {
       assertEquals(result.value.unit, ImperialUnit.OUNCE);
@@ -126,7 +126,7 @@ Deno.test("MetricToImperialConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(result.success, true);
     if (result.success) {
       assertEquals(result.value.unit, ImperialUnit.GALLON);
@@ -142,7 +142,7 @@ Deno.test("MetricToImperialConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(result.success, true);
     if (result.success) {
       assertEquals(result.value.unit, ImperialUnit.FLUID_OUNCE);
@@ -157,7 +157,7 @@ Deno.test("MetricToImperialConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(result.success, true);
     if (result.success) {
       assertEquals(result.value.value, 0);
@@ -172,10 +172,10 @@ Deno.test("MetricToImperialConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(result.success, true);
     if (result.success) {
-      const decimalPlaces = result.value.value.toString().split('.')[1]?.length || 0;
+      const decimalPlaces = result.value.value.toString().split(".")[1]?.length || 0;
       assertEquals(decimalPlaces <= 5, true);
       assertEquals(result.value.precision, 5);
     }
@@ -206,7 +206,7 @@ Deno.test("MetricToImperialConverter", async (t) => {
       value: "invalid",
       unit: MetricUnit.METER,
     } as any);
-    
+
     assertEquals(result.success, false);
     if (!result.success) {
       assertEquals(result.error.code, "INVALID_INPUT");
@@ -215,7 +215,7 @@ Deno.test("MetricToImperialConverter", async (t) => {
 
   await t.step("should provide correct metadata", () => {
     const metadata = converter.getMetadata();
-    
+
     assertEquals(metadata.name, "Metric to Imperial Converter");
     assertEquals(metadata.inputType, "MetricMeasurement");
     assertEquals(metadata.outputType, "ImperialMeasurement");
@@ -226,14 +226,14 @@ Deno.test("MetricToImperialConverter", async (t) => {
     // Temperature
     assertEquals(converter.celsiusToFahrenheit(0), 32);
     assertEquals(converter.celsiusToFahrenheit(100), 212);
-    
+
     // Length
     assertAlmostEquals(converter.metersToFeet(1), 3.28084, 0.00001);
     assertAlmostEquals(converter.kilometersToMiles(1), 0.621371, 0.000001);
-    
+
     // Weight
     assertAlmostEquals(converter.kilogramsToPounds(1), 2.20462, 0.00001);
-    
+
     // Volume
     assertAlmostEquals(converter.litersToGallons(1), 0.264172, 0.000001);
   });
@@ -246,7 +246,7 @@ Deno.test("MetricToImperialConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(result.success, true);
     if (result.success) {
       assertAlmostEquals(result.value.value, 0.000621, 0.000001);
@@ -261,7 +261,7 @@ Deno.test("MetricToImperialConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(result.success, true);
     if (result.success) {
       assertEquals(result.value.value > 3000000, true);

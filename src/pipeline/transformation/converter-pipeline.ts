@@ -1,17 +1,17 @@
 import {
   EURecord,
-  USARecord,
   PipelineConfig,
   PipelineContext,
   PipelineMetrics,
   StreamProcessor,
+  USARecord,
 } from "../types.ts";
 import { Result } from "../../shared/types/index.ts";
 import {
   EurToUsdConverter,
-  MetricToImperialConverter,
   EuToUsaDateConverter,
   EuToUsaNumberConverter,
+  MetricToImperialConverter,
 } from "../../converters/index.ts";
 import { MetricUnit } from "../../converters/units/types.ts";
 
@@ -23,7 +23,7 @@ export class ConverterPipeline implements StreamProcessor<EURecord, USARecord> {
   private readonly unitConverter = new MetricToImperialConverter();
   private readonly dateConverter = new EuToUsaDateConverter();
   private readonly numberConverter = new EuToUsaNumberConverter();
-  
+
   private metrics: PipelineMetrics;
   private config: PipelineConfig["transformation"];
 
@@ -33,7 +33,7 @@ export class ConverterPipeline implements StreamProcessor<EURecord, USARecord> {
       maxConcurrency: config?.maxConcurrency ?? 10,
       preserveOriginal: config?.preserveOriginal ?? true,
     };
-    
+
     this.metrics = this.initMetrics();
   }
 
@@ -41,13 +41,11 @@ export class ConverterPipeline implements StreamProcessor<EURecord, USARecord> {
    * Process stream of EU records to USA records
    */
   async *process(
-    source: AsyncIterable<EURecord>
+    source: AsyncIterable<EURecord>,
   ): AsyncIterable<Result<USARecord, Error>> {
-    const startTime = Date.now();
-    
     for await (const record of source) {
       const processingStart = performance.now();
-      
+
       try {
         const context: PipelineContext = {
           correlationId: record.id,
@@ -57,7 +55,7 @@ export class ConverterPipeline implements StreamProcessor<EURecord, USARecord> {
         };
 
         const result = await this.transformRecord(record, context);
-        
+
         const processingTime = performance.now() - processingStart;
         this.updateMetrics(result.success, processingTime);
 
@@ -73,7 +71,7 @@ export class ConverterPipeline implements StreamProcessor<EURecord, USARecord> {
       } catch (error) {
         this.metrics.failed++;
         yield Result.err(
-          error instanceof Error ? error : new Error(String(error))
+          error instanceof Error ? error : new Error(String(error)),
         );
       }
     }
@@ -84,33 +82,33 @@ export class ConverterPipeline implements StreamProcessor<EURecord, USARecord> {
    */
   private async transformRecord(
     record: EURecord,
-    context: PipelineContext
+    _context: PipelineContext,
   ): Promise<Result<USARecord, Error>> {
     try {
       const transformedData: Record<string, unknown> = {};
-      
+
       // Process based on record type
       switch (record.type) {
         case "currency":
           transformedData.converted = await this.processCurrency(record.data);
           break;
-          
+
         case "unit":
           transformedData.converted = await this.processUnits(record.data);
           break;
-          
+
         case "date":
           transformedData.converted = await this.processDates(record.data);
           break;
-          
+
         case "number":
           transformedData.converted = await this.processNumbers(record.data);
           break;
-          
+
         case "mixed":
           transformedData.converted = await this.processMixed(record.data);
           break;
-          
+
         default:
           return Result.err(new Error(`Unknown record type: ${record.type}`));
       }
@@ -126,7 +124,7 @@ export class ConverterPipeline implements StreamProcessor<EURecord, USARecord> {
       return Result.ok(usaRecord);
     } catch (error) {
       return Result.err(
-        error instanceof Error ? error : new Error(String(error))
+        error instanceof Error ? error : new Error(String(error)),
       );
     }
   }
@@ -135,17 +133,17 @@ export class ConverterPipeline implements StreamProcessor<EURecord, USARecord> {
    * Process currency data
    */
   private async processCurrency(
-    data: Record<string, unknown>
+    data: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
     const result: Record<string, unknown> = {};
-    
+
     for (const [key, value] of Object.entries(data)) {
       if (typeof value === "number" && key.toLowerCase().includes("eur")) {
         const converted = await this.currencyConverter.convert({
           amount: value,
           currency: "EUR",
         });
-        
+
         if (converted.success) {
           result[key.replace(/eur/gi, "usd")] = converted.value.amount;
           result[`${key}_exchangeRate`] = converted.value.exchangeRate;
@@ -156,7 +154,7 @@ export class ConverterPipeline implements StreamProcessor<EURecord, USARecord> {
         result[key] = value;
       }
     }
-    
+
     return result;
   }
 
@@ -164,10 +162,10 @@ export class ConverterPipeline implements StreamProcessor<EURecord, USARecord> {
    * Process unit measurements
    */
   private async processUnits(
-    data: Record<string, unknown>
+    data: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
     const result: Record<string, unknown> = {};
-    
+
     const unitMappings: Record<string, MetricUnit> = {
       meters: MetricUnit.METER,
       kilometers: MetricUnit.KILOMETER,
@@ -175,17 +173,17 @@ export class ConverterPipeline implements StreamProcessor<EURecord, USARecord> {
       kilograms: MetricUnit.KILOGRAM,
       liters: MetricUnit.LITER,
     };
-    
+
     for (const [key, value] of Object.entries(data)) {
       let converted = false;
-      
+
       for (const [unitKey, metricUnit] of Object.entries(unitMappings)) {
         if (key.toLowerCase().includes(unitKey) && typeof value === "number") {
           const conversionResult = await this.unitConverter.convert({
             value,
             unit: metricUnit,
           });
-          
+
           if (conversionResult.success) {
             const newKey = key
               .replace(/meters?/gi, "feet")
@@ -193,19 +191,19 @@ export class ConverterPipeline implements StreamProcessor<EURecord, USARecord> {
               .replace(/celsius/gi, "fahrenheit")
               .replace(/kilograms?/gi, "pounds")
               .replace(/liters?/gi, "gallons");
-            
+
             result[newKey] = conversionResult.value.value;
             converted = true;
             break;
           }
         }
       }
-      
+
       if (!converted) {
         result[key] = value;
       }
     }
-    
+
     return result;
   }
 
@@ -213,16 +211,16 @@ export class ConverterPipeline implements StreamProcessor<EURecord, USARecord> {
    * Process date formats
    */
   private async processDates(
-    data: Record<string, unknown>
+    data: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
     const result: Record<string, unknown> = {};
-    
+
     for (const [key, value] of Object.entries(data)) {
       if (typeof value === "string" && /^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}$/.test(value)) {
         const converted = await this.dateConverter.convert({
           date: value,
         });
-        
+
         if (converted.success) {
           result[key] = converted.value.date;
         } else {
@@ -232,7 +230,7 @@ export class ConverterPipeline implements StreamProcessor<EURecord, USARecord> {
         result[key] = value;
       }
     }
-    
+
     return result;
   }
 
@@ -240,16 +238,16 @@ export class ConverterPipeline implements StreamProcessor<EURecord, USARecord> {
    * Process number formats
    */
   private async processNumbers(
-    data: Record<string, unknown>
+    data: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
     const result: Record<string, unknown> = {};
-    
+
     for (const [key, value] of Object.entries(data)) {
       if (typeof value === "string" && /^-?\d{1,3}(\.\d{3})*(\,\d+)?$/.test(value)) {
         const converted = await this.numberConverter.convert({
           value,
         });
-        
+
         if (converted.success) {
           result[key] = converted.value.value;
           result[`${key}_numeric`] = converted.value.numericValue;
@@ -260,7 +258,7 @@ export class ConverterPipeline implements StreamProcessor<EURecord, USARecord> {
         result[key] = value;
       }
     }
-    
+
     return result;
   }
 
@@ -268,16 +266,16 @@ export class ConverterPipeline implements StreamProcessor<EURecord, USARecord> {
    * Process mixed data types
    */
   private async processMixed(
-    data: Record<string, unknown>
+    data: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
     let result = { ...data };
-    
+
     // Apply all converters in sequence
     result = await this.processCurrency(result);
     result = await this.processUnits(result);
     result = await this.processDates(result);
     result = await this.processNumbers(result);
-    
+
     return result;
   }
 
@@ -306,17 +304,16 @@ export class ConverterPipeline implements StreamProcessor<EURecord, USARecord> {
     } else {
       this.metrics.failed++;
     }
-    
+
     // Update latency metrics (simplified)
     const total = this.metrics.processed + this.metrics.failed;
-    this.metrics.avgLatency = 
-      (this.metrics.avgLatency * (total - 1) + latency) / total;
-    
+    this.metrics.avgLatency = (this.metrics.avgLatency * (total - 1) + latency) / total;
+
     // Update P99 (simplified - should use proper percentile calculation)
     if (latency > this.metrics.p99Latency) {
       this.metrics.p99Latency = latency;
     }
-    
+
     // Calculate throughput
     const elapsed = (Date.now() - this.metrics.startTime.getTime()) / 1000;
     this.metrics.throughput = total / elapsed;

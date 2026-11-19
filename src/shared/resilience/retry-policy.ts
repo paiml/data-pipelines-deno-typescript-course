@@ -50,8 +50,9 @@ export type DelayFunction = (attempt: number, error: Error) => number;
  * Retry policy implementation for fault tolerance
  */
 export class RetryPolicy {
-  private config: Required<Omit<RetryPolicyConfig, 'retryableErrors' | 'nonRetryableErrors'>> & 
-                 Pick<RetryPolicyConfig, 'retryableErrors' | 'nonRetryableErrors'>;
+  private config:
+    & Required<Omit<RetryPolicyConfig, "retryableErrors" | "nonRetryableErrors">>
+    & Pick<RetryPolicyConfig, "retryableErrors" | "nonRetryableErrors">;
   private metrics: RetryMetrics = {
     totalAttempts: 0,
     successfulRetries: 0,
@@ -79,7 +80,7 @@ export class RetryPolicy {
    */
   async execute<T>(
     fn: () => Promise<T>,
-    onRetry?: (attempt: RetryAttempt) => void
+    onRetry?: (attempt: RetryAttempt) => void,
   ): Promise<Result<T, Error>> {
     const attempts: RetryAttempt[] = [];
     let lastError: Error = new Error("No attempts made");
@@ -91,7 +92,7 @@ export class RetryPolicy {
         return Result.ok(result);
       } catch (error) {
         lastError = error instanceof Error ? error : new Error(String(error));
-        
+
         // Check if error should be retried
         if (!this.shouldRetry(lastError, attempt)) {
           this.recordFailure(attempt, attempts);
@@ -107,9 +108,9 @@ export class RetryPolicy {
             error: lastError,
             timestamp: Date.now(),
           };
-          
+
           attempts.push(retryAttempt);
-          
+
           if (onRetry) {
             onRetry(retryAttempt);
           }
@@ -122,8 +123,8 @@ export class RetryPolicy {
     this.recordFailure(this.config.maxAttempts, attempts);
     return Result.err(
       new Error(
-        `Retry policy '${this.name}' failed after ${this.config.maxAttempts} attempts. Last error: ${lastError.message}`
-      )
+        `Retry policy '${this.name}' failed after ${this.config.maxAttempts} attempts. Last error: ${lastError.message}`,
+      ),
     );
   }
 
@@ -133,7 +134,7 @@ export class RetryPolicy {
   async executeWithCircuitBreaker<T>(
     fn: () => Promise<T>,
     circuitBreakerExecute: (fn: () => Promise<T>) => Promise<Result<T, Error>>,
-    onRetry?: (attempt: RetryAttempt) => void
+    onRetry?: (attempt: RetryAttempt) => void,
   ): Promise<Result<T, Error>> {
     return this.execute(async () => {
       const result = await circuitBreakerExecute(fn);
@@ -284,7 +285,7 @@ export class RetryPolicy {
    */
   private async delay(ms: number): Promise<void> {
     if (ms <= 0) return;
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
   /**
@@ -292,13 +293,13 @@ export class RetryPolicy {
    */
   private recordSuccess(finalAttempt: number, attempts: RetryAttempt[]): void {
     this.metrics.totalAttempts++;
-    
+
     if (finalAttempt > 1) {
       this.metrics.successfulRetries++;
     }
 
     this.updateAverageAttempts(finalAttempt);
-    
+
     const totalDelay = attempts.reduce((sum, attempt) => sum + attempt.delay, 0);
     this.metrics.totalDelayTime += totalDelay;
     this.metrics.lastRetryTime = Date.now();
@@ -310,9 +311,9 @@ export class RetryPolicy {
   private recordFailure(finalAttempt: number, attempts: RetryAttempt[]): void {
     this.metrics.totalAttempts++;
     this.metrics.failedRetries++;
-    
+
     this.updateAverageAttempts(finalAttempt);
-    
+
     const totalDelay = attempts.reduce((sum, attempt) => sum + attempt.delay, 0);
     this.metrics.totalDelayTime += totalDelay;
     this.metrics.lastRetryTime = Date.now();
@@ -323,7 +324,7 @@ export class RetryPolicy {
    */
   private updateAverageAttempts(attempts: number): void {
     const totalExecutions = this.metrics.totalAttempts;
-    this.metrics.averageAttempts = 
+    this.metrics.averageAttempts =
       (this.metrics.averageAttempts * (totalExecutions - 1) + attempts) / totalExecutions;
   }
 }
@@ -387,7 +388,7 @@ export class RetryPolicies {
       jitterRange: 0.15,
       retryableErrors: [
         "ECONNREFUSED",
-        "ENOTFOUND", 
+        "ENOTFOUND",
         "ETIMEDOUT",
         "ECONNRESET",
         /timeout/i,
@@ -457,12 +458,12 @@ export class RetryPolicyRegistry {
    */
   getOrCreate(name: string, config?: RetryPolicyConfig): RetryPolicy {
     let policy = this.policies.get(name);
-    
+
     if (!policy) {
       policy = new RetryPolicy(name, config);
       this.policies.set(name, policy);
     }
-    
+
     return policy;
   }
 
@@ -485,11 +486,11 @@ export class RetryPolicyRegistry {
    */
   getAllMetrics(): Record<string, RetryMetrics> {
     const metrics: Record<string, RetryMetrics> = {};
-    
+
     for (const [name, policy] of this.policies.entries()) {
       metrics[name] = policy.getMetrics();
     }
-    
+
     return metrics;
   }
 

@@ -53,7 +53,7 @@ export class RedisCache<T = any> implements Cache<T> {
   async connect(): Promise<Result<void, Error>> {
     try {
       // Mock connection - in production use real Redis client
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
       this.connected = true;
       return Result.ok(undefined);
     } catch (error) {
@@ -71,10 +71,10 @@ export class RedisCache<T = any> implements Cache<T> {
       }
 
       const prefixedKey = this.getPrefixedKey(key);
-      
+
       // Mock Redis operation
       const entry = this.mockStore.get(prefixedKey);
-      
+
       if (!entry) {
         this.stats.misses++;
         this.updateHitRate();
@@ -91,7 +91,7 @@ export class RedisCache<T = any> implements Cache<T> {
 
       this.stats.hits++;
       this.updateHitRate();
-      
+
       return Result.ok(entry.value);
     } catch (error) {
       return Result.err(error instanceof Error ? error : new Error("Redis get failed"));
@@ -113,7 +113,7 @@ export class RedisCache<T = any> implements Cache<T> {
 
       // Mock Redis operation
       this.mockStore.set(prefixedKey, { value, expiry });
-      
+
       return Result.ok(undefined);
     } catch (error) {
       return Result.err(error instanceof Error ? error : new Error("Redis set failed"));
@@ -131,7 +131,7 @@ export class RedisCache<T = any> implements Cache<T> {
 
       const prefixedKey = this.getPrefixedKey(key);
       const existed = this.mockStore.delete(prefixedKey);
-      
+
       return Result.ok(existed);
     } catch (error) {
       return Result.err(error instanceof Error ? error : new Error("Redis delete failed"));
@@ -149,7 +149,7 @@ export class RedisCache<T = any> implements Cache<T> {
 
       const prefixedKey = this.getPrefixedKey(key);
       const entry = this.mockStore.get(prefixedKey);
-      
+
       if (!entry) {
         return Result.ok(false);
       }
@@ -179,7 +179,7 @@ export class RedisCache<T = any> implements Cache<T> {
       this.mockStore.clear();
       this.stats.size = 0;
       this.stats.evictions = 0;
-      
+
       return Result.ok(undefined);
     } catch (error) {
       return Result.err(error instanceof Error ? error : new Error("Redis clear failed"));
@@ -210,20 +210,20 @@ export class RedisCache<T = any> implements Cache<T> {
 
       // Mock Redis KEYS command
       const allKeys = Array.from(this.mockStore.keys());
-      
+
       if (!pattern) {
-        return Result.ok(allKeys.map(key => this.stripPrefix(key)));
+        return Result.ok(allKeys.map((key) => this.stripPrefix(key)));
       }
 
       // Simple pattern matching
       const regex = new RegExp(
         pattern.replace(/\*/g, ".*").replace(/\?/g, "."),
-        "i"
+        "i",
       );
 
       const matchingKeys = allKeys
-        .filter(key => regex.test(this.stripPrefix(key)))
-        .map(key => this.stripPrefix(key));
+        .filter((key) => regex.test(this.stripPrefix(key)))
+        .map((key) => this.stripPrefix(key));
 
       return Result.ok(matchingKeys);
     } catch (error) {

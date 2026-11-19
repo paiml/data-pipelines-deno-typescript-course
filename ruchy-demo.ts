@@ -2,10 +2,10 @@
 
 /**
  * Deno TypeScript Demo: Invoking Ruchy Programming Language
- * 
+ *
  * This demo shows how to integrate the Ruchy programming language
  * with Deno TypeScript applications for advanced scripting and computations.
- * 
+ *
  * Ruchy is a self-hosting programming language with comprehensive tooling.
  * See: /home/noah/src/ruchy/README.md
  */
@@ -16,12 +16,6 @@ interface RuchyResult {
   error?: string;
   exitCode: number;
   executionTime: number;
-}
-
-interface RuchyCommand {
-  command: string;
-  args: string[];
-  description: string;
 }
 
 class RuchyInvoker {
@@ -36,7 +30,7 @@ class RuchyInvoker {
    */
   async execute(subcommand: string, args: string[] = []): Promise<RuchyResult> {
     const startTime = performance.now();
-    
+
     try {
       const command = new Deno.Command(this.ruchyPath, {
         args: [subcommand, ...args],
@@ -63,7 +57,7 @@ class RuchyInvoker {
       return {
         success: false,
         output: "",
-        error: `Failed to execute ruchy: ${error.message}`,
+        error: `Failed to execute ruchy: ${error instanceof Error ? error.message : String(error)}`,
         exitCode: -1,
         executionTime: endTime - startTime,
       };
@@ -76,7 +70,7 @@ class RuchyInvoker {
   async runCode(code: string): Promise<RuchyResult> {
     // Write code to temporary file
     const tempFile = await Deno.makeTempFile({ suffix: ".ruchy" });
-    
+
     try {
       await Deno.writeTextFile(tempFile, code);
       return await this.execute("run", [tempFile]);
@@ -101,7 +95,7 @@ class RuchyInvoker {
    */
   async check(code: string): Promise<RuchyResult> {
     const tempFile = await Deno.makeTempFile({ suffix: ".ruchy" });
-    
+
     try {
       await Deno.writeTextFile(tempFile, code);
       return await this.execute("check", [tempFile]);
@@ -119,7 +113,7 @@ class RuchyInvoker {
    */
   async getAST(code: string, format: "json" | "pretty" = "json"): Promise<RuchyResult> {
     const tempFile = await Deno.makeTempFile({ suffix: ".ruchy" });
-    
+
     try {
       await Deno.writeTextFile(tempFile, code);
       const args = format === "json" ? [tempFile, "--json"] : [tempFile];
@@ -138,7 +132,7 @@ class RuchyInvoker {
    */
   async format(code: string): Promise<RuchyResult> {
     const tempFile = await Deno.makeTempFile({ suffix: ".ruchy" });
-    
+
     try {
       await Deno.writeTextFile(tempFile, code);
       return await this.execute("fmt", [tempFile]);
@@ -177,7 +171,7 @@ class RuchyInvoker {
 // Demo Examples
 const RUCHY_EXAMPLES = {
   "Hello World": `println("Hello from Ruchy!")`,
-  
+
   "Fibonacci": `
 fun fibonacci(n: i32) -> i32 {
     if n <= 1 {
@@ -261,7 +255,7 @@ match result2 {
  */
 async function runDemo(): Promise<void> {
   console.log("🚀 Deno TypeScript × Ruchy Integration Demo");
-  console.log("=" .repeat(50));
+  console.log("=".repeat(50));
   console.log();
 
   const ruchy = new RuchyInvoker();
@@ -273,7 +267,7 @@ async function runDemo(): Promise<void> {
     console.error("❌ Ruchy not found. Please install with: cargo install ruchy");
     Deno.exit(1);
   }
-  
+
   console.log(`✅ Found Ruchy: ${version.output}`);
   console.log();
 
@@ -281,7 +275,7 @@ async function runDemo(): Promise<void> {
   for (const [name, code] of Object.entries(RUCHY_EXAMPLES)) {
     console.log(`🧪 Running: ${name}`);
     console.log("-".repeat(30));
-    
+
     // Check syntax first
     const checkResult = await ruchy.check(code);
     if (!checkResult.success) {
@@ -292,7 +286,7 @@ async function runDemo(): Promise<void> {
 
     // Run the code
     const result = await ruchy.runCode(code);
-    
+
     if (result.success) {
       console.log("📤 Output:");
       console.log(result.output);
@@ -300,7 +294,7 @@ async function runDemo(): Promise<void> {
       console.log("❌ Runtime Error:");
       console.log(result.error || result.output);
     }
-    
+
     console.log(`⏱️  Execution time: ${result.executionTime.toFixed(2)}ms`);
     console.log();
   }
@@ -343,13 +337,13 @@ async function runDemo(): Promise<void> {
   // Integration with Deno data
   console.log("🔄 Deno ↔ Ruchy Data Integration:");
   console.log("-".repeat(30));
-  
+
   // Pass data from Deno to Ruchy
   const denoData = { amounts: [100, 250, 500], rate: 1.09 };
   const integrationCode = `
 // Process data passed from Deno
-let amounts = [100, 250, 500] in
-let rate = 1.09 in
+let amounts = ${JSON.stringify(denoData.amounts)} in
+let rate = ${denoData.rate} in
 let results = amounts.map(|amount| amount as f64 * rate) in
 for i in 0..amounts.len() {
     println("€\${amounts[i]} = $\${results[i]}")
@@ -365,7 +359,7 @@ results
   // Performance comparison
   console.log("🏁 Performance Comparison:");
   console.log("-".repeat(30));
-  
+
   const fibCode = `
 fun fibonacci(n: i32) -> i32 {
     if n <= 1 { n } else { fibonacci(n - 1) + fibonacci(n - 2) }
@@ -375,7 +369,7 @@ fibonacci(30)
 
   const perfResult = await ruchy.runCode(fibCode);
   console.log(`🧮 Fibonacci(30) in Ruchy: ${perfResult.executionTime.toFixed(2)}ms`);
-  
+
   // Compare with Deno implementation
   const denoStart = performance.now();
   function fibonacci(n: number): number {
@@ -384,7 +378,7 @@ fibonacci(30)
   }
   const denoResult = fibonacci(30);
   const denoTime = performance.now() - denoStart;
-  
+
   console.log(`🚀 Fibonacci(30) in Deno: ${denoTime.toFixed(2)}ms`);
   console.log(`📊 Results: Ruchy=${perfResult.output.trim()}, Deno=${denoResult}`);
   console.log();
@@ -408,15 +402,15 @@ async function interactiveShell(): Promise<void> {
   console.log();
 
   const ruchy = new RuchyInvoker();
-  
+
   while (true) {
     const input = prompt("ruchy> ");
     if (!input) continue;
-    
+
     if (input.trim() === "exit") {
       break;
     }
-    
+
     if (input.trim() === "help") {
       console.log("Commands:");
       console.log("  exit     - Exit the shell");
@@ -426,21 +420,21 @@ async function interactiveShell(): Promise<void> {
       console.log("  Or enter any Ruchy expression to evaluate");
       continue;
     }
-    
+
     if (input.startsWith("check ")) {
       const code = input.substring(6);
       const result = await ruchy.check(code);
       console.log(result.success ? "✅ Syntax OK" : `❌ ${result.error}`);
       continue;
     }
-    
+
     if (input.startsWith("ast ")) {
       const code = input.substring(4);
       const result = await ruchy.getAST(code, "pretty");
       console.log(result.output);
       continue;
     }
-    
+
     // Evaluate expression
     const result = await ruchy.eval(input);
     if (result.success) {
@@ -449,14 +443,14 @@ async function interactiveShell(): Promise<void> {
       console.log(`❌ ${result.error || result.output}`);
     }
   }
-  
+
   console.log("👋 Goodbye!");
 }
 
 // Main execution
 if (import.meta.main) {
   const args = Deno.args;
-  
+
   if (args.includes("--shell") || args.includes("-s")) {
     await interactiveShell();
   } else {

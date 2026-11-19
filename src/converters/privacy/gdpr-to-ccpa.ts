@@ -1,8 +1,8 @@
 import {
+  ConversionError,
   Converter,
   ConverterConfig,
   ConverterMetadata,
-  ConversionError,
   ErrorCode,
   Result,
 } from "../../shared/types/index.ts";
@@ -12,9 +12,23 @@ import { z } from "zod";
  * GDPR data subject request schema
  */
 export const GDPRRequestSchema = z.object({
-  requestType: z.enum(["access", "rectification", "erasure", "portability", "restriction", "objection"]),
+  requestType: z.enum([
+    "access",
+    "rectification",
+    "erasure",
+    "portability",
+    "restriction",
+    "objection",
+  ]),
   personalDataCategories: z.array(z.string()),
-  legalBasis: z.enum(["consent", "contract", "legal_obligation", "vital_interests", "public_task", "legitimate_interests"]),
+  legalBasis: z.enum([
+    "consent",
+    "contract",
+    "legal_obligation",
+    "vital_interests",
+    "public_task",
+    "legitimate_interests",
+  ]),
   dataRetentionPeriod: z.number().optional(), // months
   consentGiven: z.boolean(),
   consentWithdrawable: z.boolean(),
@@ -119,15 +133,15 @@ export class GdprToCcpaConverter implements Converter<GDPRRequest, CCPARequest> 
 
       // Map request type
       const requestType = this.mapRequestType(input.requestType);
-      
+
       // Map personal data categories to CCPA categories
       const categories = this.mapDataCategories(input.personalDataCategories);
-      
+
       // Map processing purposes to business/commercial purposes
       const { businessPurposes, commercialPurposes } = this.mapProcessingPurposes(
-        input.dataProcessingPurposes
+        input.dataProcessingPurposes,
       );
-      
+
       // Determine CCPA-specific settings
       const saleOfPersonalInfo = this.determineSaleOfPersonalInfo(input);
       const optOutOfSale = this.determineOptOutOfSale(input);
@@ -157,7 +171,9 @@ export class GdprToCcpaConverter implements Converter<GDPRRequest, CCPARequest> 
     } catch (error) {
       return Result.err(
         new ConversionError(
-          `Privacy compliance conversion failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+          `Privacy compliance conversion failed: ${
+            error instanceof Error ? error.message : "Unknown error"
+          }`,
           ErrorCode.CONVERSION_FAILED,
           { input, error },
           false,
@@ -232,7 +248,7 @@ export class GdprToCcpaConverter implements Converter<GDPRRequest, CCPARequest> 
    * Map personal data categories to CCPA personal info categories
    */
   private mapPersonalInfoCategories(gdprCategories: string[]): string[] {
-    return gdprCategories.map(category => {
+    return gdprCategories.map((category) => {
       // Convert GDPR category names to CCPA equivalents
       return category
         .replace("personal_", "")
@@ -271,13 +287,17 @@ export class GdprToCcpaConverter implements Converter<GDPRRequest, CCPARequest> 
    */
   private isCommercialPurpose(purpose: string): boolean {
     const commercialKeywords = [
-      "marketing", "advertising", "sales", "promotion",
-      "targeting", "profiling", "analytics", "monetization"
+      "marketing",
+      "advertising",
+      "sales",
+      "promotion",
+      "targeting",
+      "profiling",
+      "analytics",
+      "monetization",
     ];
-    
-    return commercialKeywords.some(keyword => 
-      purpose.toLowerCase().includes(keyword)
-    );
+
+    return commercialKeywords.some((keyword) => purpose.toLowerCase().includes(keyword));
   }
 
   /**
@@ -285,17 +305,17 @@ export class GdprToCcpaConverter implements Converter<GDPRRequest, CCPARequest> 
    */
   private determineSaleOfPersonalInfo(gdpr: GDPRRequest): boolean {
     // CCPA considers sharing for commercial purposes as "sale"
-    return gdpr.dataRecipients && gdpr.dataRecipients.length > 0 && 
-           gdpr.legalBasis === "legitimate_interests";
+    return (gdpr.dataRecipients?.length ?? 0) > 0 &&
+      gdpr.legalBasis === "legitimate_interests";
   }
 
   /**
    * Determine opt-out status based on GDPR consent
    */
   private determineOptOutOfSale(gdpr: GDPRRequest): boolean {
-    return !gdpr.consentGiven || 
-           gdpr.requestType === "objection" || 
-           gdpr.requestType === "restriction";
+    return !gdpr.consentGiven ||
+      gdpr.requestType === "objection" ||
+      gdpr.requestType === "restriction";
   }
 
   /**

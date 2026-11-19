@@ -77,7 +77,7 @@ export class MetricsCollector {
   private defaultLabels = new Map<string, string>();
   private collectors = new Set<() => void>();
   private isCollecting = false;
-  private collectionInterval?: number;
+  private collectionInterval?: ReturnType<typeof setInterval>;
 
   constructor() {
     // Set default labels
@@ -90,7 +90,7 @@ export class MetricsCollector {
    */
   start(intervalMs: number = 15_000): void {
     if (this.isCollecting) return;
-    
+
     this.isCollecting = true;
     this.collectionInterval = setInterval(() => {
       this.runCollectors();
@@ -105,7 +105,7 @@ export class MetricsCollector {
    */
   stop(): void {
     if (!this.isCollecting) return;
-    
+
     this.isCollecting = false;
     if (this.collectionInterval) {
       clearInterval(this.collectionInterval);
@@ -132,16 +132,20 @@ export class MetricsCollector {
       this.metrics.set(metric.name, {
         metric,
         points: [],
-        histogram: metric.type === "histogram" ? {
-          sum: 0,
-          count: 0,
-          buckets: this.createDefaultBuckets(),
-        } : undefined,
-        summary: metric.type === "summary" ? {
-          sum: 0,
-          count: 0,
-          quantiles: this.createDefaultQuantiles(),
-        } : undefined,
+        histogram: metric.type === "histogram"
+          ? {
+            sum: 0,
+            count: 0,
+            buckets: this.createDefaultBuckets(),
+          }
+          : undefined,
+        summary: metric.type === "summary"
+          ? {
+            sum: 0,
+            count: 0,
+            quantiles: this.createDefaultQuantiles(),
+          }
+          : undefined,
       });
 
       return Result.ok(undefined);
@@ -222,10 +226,10 @@ export class MetricsCollector {
    */
   exportPrometheus(): string {
     const lines: string[] = [];
-    
+
     for (const metricValue of this.metrics.values()) {
       const { metric, points, histogram, summary } = metricValue;
-      
+
       // Add help and type comments
       lines.push(`# HELP ${metric.name} ${metric.help}`);
       lines.push(`# TYPE ${metric.name} ${metric.type}`);
@@ -253,7 +257,7 @@ export class MetricsCollector {
           lines.push(`${metric.name}${labels} ${point.value} ${point.timestamp}`);
         }
       }
-      
+
       lines.push(""); // Empty line between metrics
     }
 
@@ -265,7 +269,7 @@ export class MetricsCollector {
    */
   exportJSON(): any {
     const metrics: any = {};
-    
+
     for (const [name, metricValue] of this.metrics.entries()) {
       metrics[name] = {
         type: metricValue.metric.type,
@@ -293,12 +297,12 @@ export class MetricsCollector {
       if (metricValue.histogram) {
         metricValue.histogram.sum = 0;
         metricValue.histogram.count = 0;
-        metricValue.histogram.buckets.forEach(bucket => bucket.count = 0);
+        metricValue.histogram.buckets.forEach((bucket) => bucket.count = 0);
       }
       if (metricValue.summary) {
         metricValue.summary.sum = 0;
         metricValue.summary.count = 0;
-        metricValue.summary.quantiles.forEach(q => q.value = 0);
+        metricValue.summary.quantiles.forEach((q) => q.value = 0);
       }
     }
   }
@@ -341,10 +345,10 @@ export class MetricsCollector {
     name: string,
     type: MetricType,
     value: number,
-    labels?: Record<string, string>
+    labels?: Record<string, string>,
   ): void {
     let metricValue = this.metrics.get(name);
-    
+
     if (!metricValue) {
       // Auto-register metric
       const metric: Metric = {
@@ -352,22 +356,26 @@ export class MetricsCollector {
         type,
         help: `Auto-generated metric: ${name}`,
       };
-      
+
       metricValue = {
         metric,
         points: [],
-        histogram: type === "histogram" ? {
-          sum: 0,
-          count: 0,
-          buckets: this.createDefaultBuckets(),
-        } : undefined,
-        summary: type === "summary" ? {
-          sum: 0,
-          count: 0,
-          quantiles: this.createDefaultQuantiles(),
-        } : undefined,
+        histogram: type === "histogram"
+          ? {
+            sum: 0,
+            count: 0,
+            buckets: this.createDefaultBuckets(),
+          }
+          : undefined,
+        summary: type === "summary"
+          ? {
+            sum: 0,
+            count: 0,
+            quantiles: this.createDefaultQuantiles(),
+          }
+          : undefined,
       };
-      
+
       this.metrics.set(name, metricValue);
     }
 
@@ -391,7 +399,7 @@ export class MetricsCollector {
   /**
    * Update histogram data
    */
-  private updateHistogram(name: string, value: number, labels?: Record<string, string>): void {
+  private updateHistogram(name: string, value: number, _labels?: Record<string, string>): void {
     const metricValue = this.metrics.get(name);
     if (!metricValue?.histogram) return;
 
@@ -410,7 +418,7 @@ export class MetricsCollector {
   /**
    * Update summary data
    */
-  private updateSummary(name: string, value: number, labels?: Record<string, string>): void {
+  private updateSummary(name: string, value: number, _labels?: Record<string, string>): void {
     const metricValue = this.metrics.get(name);
     if (!metricValue?.summary) return;
 
@@ -427,7 +435,7 @@ export class MetricsCollector {
    */
   private createDefaultBuckets(): HistogramBucket[] {
     const buckets = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, Infinity];
-    return buckets.map(le => ({ le, count: 0 }));
+    return buckets.map((le) => ({ le, count: 0 }));
   }
 
   /**
@@ -435,7 +443,7 @@ export class MetricsCollector {
    */
   private createDefaultQuantiles(): SummaryQuantile[] {
     const quantiles = [0.5, 0.9, 0.95, 0.99, 0.999];
-    return quantiles.map(quantile => ({ quantile, value: 0 }));
+    return quantiles.map((quantile) => ({ quantile, value: 0 }));
   }
 
   /**

@@ -1,12 +1,8 @@
 #!/usr/bin/env -S deno run --allow-all
 
 import { parse } from "https://deno.land/std@0.203.0/flags/mod.ts";
-import { 
-  PipelineOrchestrator, 
-  createDefaultPipeline,
-  EUDataRecord,
-} from "../pipeline/pipeline-orchestrator.ts";
-import { green, red, yellow, bold, blue } from "https://deno.land/std@0.203.0/fmt/colors.ts";
+import { createDefaultPipeline, PipelineOrchestrator } from "../pipeline/pipeline-orchestrator.ts";
+import { blue, bold, green, red, yellow } from "https://deno.land/std@0.203.0/fmt/colors.ts";
 
 interface CLIArgs {
   help?: boolean;
@@ -22,6 +18,7 @@ interface CLIArgs {
   server?: boolean;
   port?: number;
   watch?: boolean;
+  _?: Array<string | number>;
 }
 
 const VERSION = "1.0.0";
@@ -119,18 +116,20 @@ async function readInput(path?: string): Promise<string> {
     try {
       return await Deno.readTextFile(path);
     } catch (error) {
-      throw new Error(`Failed to read input file: ${error.message}`);
+      throw new Error(
+        `Failed to read input file: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
-  
+
   // Read from stdin
   const decoder = new TextDecoder();
   const chunks: string[] = [];
-  
+
   for await (const chunk of Deno.stdin.readable) {
     chunks.push(decoder.decode(chunk));
   }
-  
+
   return chunks.join("");
 }
 
@@ -140,7 +139,9 @@ async function writeOutput(data: string, path?: string): Promise<void> {
       await Deno.writeTextFile(path, data);
       console.log(green(`✅ Output written to ${path}`));
     } catch (error) {
-      throw new Error(`Failed to write output file: ${error.message}`);
+      throw new Error(
+        `Failed to write output file: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   } else {
     console.log(data);
@@ -151,13 +152,13 @@ function formatOutput(data: any, format: string): string {
   switch (format) {
     case "json":
       return JSON.stringify(data, null, 2);
-      
+
     case "csv":
       return convertToCSV(data);
-      
+
     case "yaml":
       return convertToYAML(data);
-      
+
     default:
       return JSON.stringify(data, null, 2);
   }
@@ -166,16 +167,16 @@ function formatOutput(data: any, format: string): string {
 function convertToCSV(data: any): string {
   const records = Array.isArray(data) ? data : [data];
   if (records.length === 0) return "";
-  
+
   // Flatten objects and get headers
-  const flattened = records.map(record => flattenObject(record));
-  const headers = [...new Set(flattened.flatMap(r => Object.keys(r)))];
-  
+  const flattened = records.map((record) => flattenObject(record));
+  const headers = [...new Set(flattened.flatMap((r) => Object.keys(r)))];
+
   // Create CSV
   const csv: string[] = [headers.join(",")];
-  
+
   for (const record of flattened) {
-    const row = headers.map(h => {
+    const row = headers.map((h) => {
       const value = record[h] ?? "";
       // Quote if contains comma or newline
       return String(value).includes(",") || String(value).includes("\n")
@@ -184,16 +185,16 @@ function convertToCSV(data: any): string {
     });
     csv.push(row.join(","));
   }
-  
+
   return csv.join("\n");
 }
 
 function flattenObject(obj: any, prefix = ""): Record<string, any> {
   const result: Record<string, any> = {};
-  
+
   for (const [key, value] of Object.entries(obj)) {
     const newKey = prefix ? `${prefix}.${key}` : key;
-    
+
     if (value === null || value === undefined) {
       result[newKey] = "";
     } else if (typeof value === "object" && !Array.isArray(value)) {
@@ -204,14 +205,14 @@ function flattenObject(obj: any, prefix = ""): Record<string, any> {
       result[newKey] = value;
     }
   }
-  
+
   return result;
 }
 
 function convertToYAML(data: any, indent = 0): string {
   const spaces = "  ".repeat(indent);
   const lines: string[] = [];
-  
+
   if (Array.isArray(data)) {
     for (const item of data) {
       lines.push(`${spaces}- ${convertToYAML(item, indent + 1).trim()}`);
@@ -228,7 +229,7 @@ function convertToYAML(data: any, indent = 0): string {
   } else {
     return `${spaces}${JSON.stringify(data)}`;
   }
-  
+
   return lines.join("\n");
 }
 
@@ -236,73 +237,72 @@ async function processFile(
   inputPath: string | undefined,
   outputPath: string | undefined,
   options: CLIArgs,
-  pipeline: PipelineOrchestrator
+  pipeline: PipelineOrchestrator,
 ): Promise<void> {
   try {
     // Read input
     const inputText = await readInput(inputPath);
     const inputData = JSON.parse(inputText);
-    
+
     // Process data
     let result;
-    let processingTime;
-    
+    let processingTime = 0;
+
     const startTime = Date.now();
-    
+
     if (options.batch || Array.isArray(inputData)) {
       if (!Array.isArray(inputData)) {
         throw new Error("Batch mode requires input to be an array");
       }
-      
+
       console.log(blue(`Processing ${inputData.length} records...`));
       result = await pipeline.processBatch(inputData);
-      
+
       if (result.success) {
         processingTime = Date.now() - startTime;
-        console.log(green(`✅ Processed ${result.data.length} records in ${processingTime}ms`));
+        console.log(green(`✅ Processed ${result.value.length} records in ${processingTime}ms`));
       }
     } else {
       console.log(blue("Processing single record..."));
       result = await pipeline.processRecord(inputData);
       processingTime = Date.now() - startTime;
-      
+
       if (result.success) {
         console.log(green(`✅ Record processed in ${processingTime}ms`));
       }
     }
-    
+
     if (!result.success) {
       throw new Error(result.error);
     }
-    
+
     // Format and write output
     const formatted = formatOutput(
-      result.data,
-      options.format || "json"
+      result.value,
+      options.format || "json",
     );
-    
+
     await writeOutput(formatted, outputPath);
-    
+
     // Show metrics if requested
     if (options.metrics) {
       console.log("\n" + bold("📊 Performance Metrics:"));
-      const metrics = pipeline.getMetrics();
-      
+      const metrics = await pipeline.getMetrics();
+
       console.log(`  Cache hits: ${metrics.cache?.stats.hits || 0}`);
       console.log(`  Cache misses: ${metrics.cache?.stats.misses || 0}`);
       console.log(`  Processing time: ${processingTime}ms`);
-      
-      if (options.batch && Array.isArray(result.data)) {
-        const avgTime = processingTime / result.data.length;
+
+      if (options.batch && Array.isArray(result.value)) {
+        const avgTime = processingTime / result.value.length;
         console.log(`  Average per record: ${avgTime.toFixed(2)}ms`);
         console.log(`  Throughput: ${(1000 / avgTime).toFixed(2)} records/sec`);
       }
     }
-    
   } catch (error) {
-    console.error(red(`❌ Error: ${error.message}`));
+    console.error(red(`❌ Error: ${error instanceof Error ? error.message : String(error)}`));
     if (options.verbose) {
-      console.error(error.stack);
+      console.error(error instanceof Error ? error.stack : undefined);
     }
     Deno.exit(1);
   }
@@ -312,12 +312,12 @@ async function watchFile(
   inputPath: string,
   outputPath: string | undefined,
   options: CLIArgs,
-  pipeline: PipelineOrchestrator
+  pipeline: PipelineOrchestrator,
 ): Promise<void> {
   console.log(yellow(`👁️  Watching ${inputPath} for changes...`));
-  
+
   const watcher = Deno.watchFs(inputPath);
-  
+
   for await (const event of watcher) {
     if (event.kind === "modify") {
       console.log(blue(`\n🔄 File changed, reprocessing...`));
@@ -326,29 +326,29 @@ async function watchFile(
   }
 }
 
-async function startServer(port: number, pipeline: PipelineOrchestrator): Promise<void> {
+async function startServer(port: number, _pipeline: PipelineOrchestrator): Promise<void> {
   const { Application, Router } = await import("https://deno.land/x/oak@v17.1.3/mod.ts");
   const { createPipelineRoutes } = await import("../api/pipeline-routes.ts");
-  
+
   const app = new Application();
   const router = new Router();
-  
+
   // Health check
   router.get("/health", (ctx) => {
     ctx.response.body = { status: "healthy", service: "pipeline-cli" };
   });
-  
+
   // Add pipeline routes
   const pipelineRoutes = createPipelineRoutes();
   app.use(router.routes());
   app.use(router.allowedMethods());
   app.use(pipelineRoutes.routes());
   app.use(pipelineRoutes.allowedMethods());
-  
+
   console.log(BANNER);
   console.log(green(`🚀 Server running at http://localhost:${port}`));
   console.log(yellow("Press Ctrl+C to stop\n"));
-  
+
   await app.listen({ port });
 }
 
@@ -365,36 +365,46 @@ async function main(): Promise<void> {
       c: "cache",
       m: "metrics",
     },
-    boolean: ["help", "version", "batch", "parallel", "cache", "metrics", "verbose", "server", "watch"],
+    boolean: [
+      "help",
+      "version",
+      "batch",
+      "parallel",
+      "cache",
+      "metrics",
+      "verbose",
+      "server",
+      "watch",
+    ],
     string: ["input", "output", "format"],
     default: {
       port: 8080,
     },
   }) as CLIArgs;
-  
+
   // Handle help and version
   if (args.help) {
     showHelp();
     return;
   }
-  
+
   if (args.version) {
     showVersion();
     return;
   }
-  
+
   // Create pipeline
   const pipeline = createDefaultPipeline();
-  
+
   // Start server mode
   if (args.server) {
     await startServer(args.port || 8080, pipeline);
     return;
   }
-  
+
   // Get input path (from flag or first positional argument)
-  const inputPath = args.input || args._[0] as string | undefined;
-  
+  const inputPath = args.input || (args._?.[0] as string | undefined);
+
   // Watch mode
   if (args.watch) {
     if (!inputPath || inputPath === "-") {
@@ -404,10 +414,10 @@ async function main(): Promise<void> {
     await watchFile(inputPath, args.output, args, pipeline);
     return;
   }
-  
+
   // Process file
   await processFile(inputPath, args.output, args, pipeline);
-  
+
   // Cleanup
   await pipeline.cleanup();
 }
@@ -417,7 +427,7 @@ if (import.meta.main) {
   try {
     await main();
   } catch (error) {
-    console.error(red(`❌ Fatal error: ${error.message}`));
+    console.error(red(`❌ Fatal error: ${error instanceof Error ? error.message : String(error)}`));
     Deno.exit(1);
   }
 }

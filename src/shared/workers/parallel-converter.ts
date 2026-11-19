@@ -1,5 +1,11 @@
-import { Converter, ConverterConfig, ConverterMetadata, ConversionError, Result } from "../types/index.ts";
-import { WorkerPool, WorkerTask, WorkerResult } from "./worker-pool.ts";
+import {
+  ConversionError,
+  Converter,
+  ConverterConfig,
+  ConverterMetadata,
+  Result,
+} from "../types/index.ts";
+import { WorkerPool, WorkerTask } from "./worker-pool.ts";
 
 /**
  * Configuration for parallel converter
@@ -24,11 +30,11 @@ export class ParallelConverter<TInput, TOutput> implements Converter<TInput[], T
   constructor(
     baseConverter: Converter<TInput, TOutput>,
     workerPool?: WorkerPool,
-    parallelConfig?: ParallelConverterConfig["parallel"]
+    parallelConfig?: ParallelConverterConfig["parallel"],
   ) {
     this.baseConverter = baseConverter;
     this.workerPool = workerPool ?? new WorkerPool();
-    
+
     this.parallelConfig = {
       enabled: parallelConfig?.enabled ?? true,
       maxWorkers: parallelConfig?.maxWorkers ?? navigator.hardwareConcurrency ?? 4,
@@ -52,7 +58,9 @@ export class ParallelConverter<TInput, TOutput> implements Converter<TInput[], T
     config?: ParallelConverterConfig,
   ): Promise<Result<TOutput[], ConversionError>> {
     // Check if parallel processing is enabled
-    if (!this.parallelConfig.enabled || config?.parallel?.enabled === false || inputs.length === 1) {
+    if (
+      !this.parallelConfig.enabled || config?.parallel?.enabled === false || inputs.length === 1
+    ) {
       return await this.convertSequentially(inputs, config);
     }
 
@@ -62,7 +70,7 @@ export class ParallelConverter<TInput, TOutput> implements Converter<TInput[], T
       const results: TOutput[] = [];
 
       // Process batches in parallel
-      const batchPromises = batches.map((batch, batchIndex) => 
+      const batchPromises = batches.map((batch, batchIndex) =>
         this.processBatch(batch, batchIndex, config)
       );
 
@@ -106,7 +114,7 @@ export class ParallelConverter<TInput, TOutput> implements Converter<TInput[], T
     if (!Array.isArray(inputs)) {
       return false;
     }
-    return inputs.every(input => this.baseConverter.validate(input));
+    return inputs.every((input) => this.baseConverter.validate(input));
   }
 
   /**
@@ -114,7 +122,7 @@ export class ParallelConverter<TInput, TOutput> implements Converter<TInput[], T
    */
   getMetadata(): ConverterMetadata {
     const baseMetadata = this.baseConverter.getMetadata();
-    
+
     return {
       ...baseMetadata,
       name: `Parallel ${baseMetadata.name}`,
@@ -123,13 +131,19 @@ export class ParallelConverter<TInput, TOutput> implements Converter<TInput[], T
         ...(baseMetadata.features || []),
         "parallel-processing",
         "batch-processing",
-        "scalable"
+        "scalable",
       ],
       performanceTarget: {
-        p50: Math.ceil((baseMetadata.performanceTarget?.p50 ?? 10) / this.parallelConfig.maxWorkers),
-        p95: Math.ceil((baseMetadata.performanceTarget?.p95 ?? 20) / this.parallelConfig.maxWorkers),
-        p99: Math.ceil((baseMetadata.performanceTarget?.p99 ?? 30) / this.parallelConfig.maxWorkers),
-      }
+        p50: Math.ceil(
+          (baseMetadata.performanceTarget?.p50 ?? 10) / this.parallelConfig.maxWorkers,
+        ),
+        p95: Math.ceil(
+          (baseMetadata.performanceTarget?.p95 ?? 20) / this.parallelConfig.maxWorkers,
+        ),
+        p99: Math.ceil(
+          (baseMetadata.performanceTarget?.p99 ?? 30) / this.parallelConfig.maxWorkers,
+        ),
+      },
     };
   }
 
@@ -202,7 +216,7 @@ export class ParallelConverter<TInput, TOutput> implements Converter<TInput[], T
   ): Promise<Result<TOutput[], ConversionError>> {
     try {
       // Create tasks for worker pool
-      const tasks: WorkerTask<TInput, TOutput>[] = batch.map((input, index) => ({
+      const tasks: WorkerTask<TInput>[] = batch.map((input, index) => ({
         id: `batch-${batchIndex}-item-${index}-${Date.now()}`,
         type: "conversion",
         input,
@@ -211,7 +225,7 @@ export class ParallelConverter<TInput, TOutput> implements Converter<TInput[], T
       }));
 
       // Submit batch to worker pool
-      const workerResults = await this.workerPool.submitBatch(tasks);
+      const workerResults = await this.workerPool.submitBatch<TInput, TOutput>(tasks);
 
       if (Result.isErr(workerResults)) {
         return Result.err(
@@ -251,7 +265,9 @@ export class ParallelConverter<TInput, TOutput> implements Converter<TInput[], T
     } catch (error) {
       return Result.err(
         new ConversionError(
-          `Batch ${batchIndex} processing error: ${error instanceof Error ? error.message : "Unknown error"}`,
+          `Batch ${batchIndex} processing error: ${
+            error instanceof Error ? error.message : "Unknown error"
+          }`,
           "BATCH_ERROR" as any,
           { batch, batchIndex, error },
           false,
@@ -265,11 +281,11 @@ export class ParallelConverter<TInput, TOutput> implements Converter<TInput[], T
    */
   getOptimalBatchSize(inputSize: number): number {
     const workers = this.workerPool.getStats().activeWorkers || this.parallelConfig.maxWorkers;
-    
+
     // Aim for 2-4 batches per worker to allow for load balancing
     const targetBatchesPerWorker = 3;
     const optimalBatches = workers * targetBatchesPerWorker;
-    
+
     return Math.max(1, Math.ceil(inputSize / optimalBatches));
   }
 
@@ -279,10 +295,10 @@ export class ParallelConverter<TInput, TOutput> implements Converter<TInput[], T
   async autoScale(inputSize: number): Promise<Result<void, Error>> {
     const stats = this.workerPool.getStats();
     const currentWorkers = stats.activeWorkers;
-    
+
     // Simple auto-scaling logic
     let targetWorkers = currentWorkers;
-    
+
     if (inputSize > 1000 && currentWorkers < this.parallelConfig.maxWorkers) {
       // Scale up for large workloads
       targetWorkers = Math.min(this.parallelConfig.maxWorkers, Math.ceil(inputSize / 250));
@@ -290,11 +306,11 @@ export class ParallelConverter<TInput, TOutput> implements Converter<TInput[], T
       // Scale down for small workloads
       targetWorkers = Math.max(2, Math.ceil(currentWorkers / 2));
     }
-    
+
     if (targetWorkers !== currentWorkers) {
       return await this.scaleWorkers(targetWorkers);
     }
-    
+
     return Result.ok(undefined);
   }
 
@@ -305,12 +321,12 @@ export class ParallelConverter<TInput, TOutput> implements Converter<TInput[], T
     const metadata = this.getMetadata();
     const avgTimePerItem = metadata.performanceTarget?.p50 ?? 10;
     const workers = this.workerPool.getStats().activeWorkers || this.parallelConfig.maxWorkers;
-    
+
     // Estimate time with parallel processing
     const batchSize = this.getOptimalBatchSize(inputSize);
     const totalBatches = Math.ceil(inputSize / batchSize);
     const batchesPerWorker = Math.ceil(totalBatches / workers);
-    
+
     return batchesPerWorker * batchSize * avgTimePerItem;
   }
 }

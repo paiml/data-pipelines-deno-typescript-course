@@ -13,21 +13,21 @@ export { ConverterPipeline } from "./transformation/converter-pipeline.ts";
 
 // Output
 export {
-  OutputWriter,
-  JsonFormatter,
   CsvFormatter,
+  JsonFormatter,
   NdjsonFormatter,
   type OutputFormatter,
+  OutputWriter,
 } from "./output/formatters.ts";
 
 // Types
 export type {
+  DeadLetterEntry,
   EURecord,
-  USARecord,
   PipelineConfig,
-  PipelineMetrics,
   PipelineContext,
+  PipelineMetrics,
   PipelineStage,
   StreamProcessor,
-  DeadLetterEntry,
+  USARecord,
 } from "./types.ts";

@@ -1,4 +1,10 @@
-import { Converter, ConverterConfig, ConverterMetadata, ConversionError, Result } from "../types/index.ts";
+import {
+  ConversionError,
+  Converter,
+  ConverterConfig,
+  ConverterMetadata,
+  Result,
+} from "../types/index.ts";
 import { Cache } from "./cache-interface.ts";
 import { CacheManager } from "./cache-manager.ts";
 
@@ -25,11 +31,11 @@ export class CachedConverter<TInput, TOutput> implements Converter<TInput, TOutp
   constructor(
     baseConverter: Converter<TInput, TOutput>,
     cache?: Cache,
-    cacheConfig?: CachedConverterConfig["cache"]
+    cacheConfig?: CachedConverterConfig["cache"],
   ) {
     this.baseConverter = baseConverter;
     this.cache = cache ?? new CacheManager();
-    
+
     this.cacheConfig = {
       enabled: cacheConfig?.enabled ?? true,
       ttl: cacheConfig?.ttl ?? 300_000, // 5 minutes default
@@ -53,10 +59,10 @@ export class CachedConverter<TInput, TOutput> implements Converter<TInput, TOutp
     try {
       // Generate cache key
       const cacheKey = this.generateCacheKey(input);
-      
+
       // Try to get from cache
       const cacheResult = await this.cache.get(cacheKey);
-      
+
       if (Result.isOk(cacheResult) && cacheResult.value !== null) {
         // Cache hit - return cached result
         return Result.ok(cacheResult.value as TOutput);
@@ -64,7 +70,7 @@ export class CachedConverter<TInput, TOutput> implements Converter<TInput, TOutp
 
       // Cache miss - perform conversion
       const conversionResult = await this.baseConverter.convert(input, config);
-      
+
       if (Result.isOk(conversionResult)) {
         // Cache successful conversion
         const ttl = config?.cache?.ttl ?? this.cacheConfig.ttl;
@@ -72,7 +78,7 @@ export class CachedConverter<TInput, TOutput> implements Converter<TInput, TOutp
       }
 
       return conversionResult;
-    } catch (error) {
+    } catch {
       // If caching fails, still try the conversion
       return await this.baseConverter.convert(input, config);
     }
@@ -90,7 +96,7 @@ export class CachedConverter<TInput, TOutput> implements Converter<TInput, TOutp
    */
   getMetadata(): ConverterMetadata {
     const baseMetadata = this.baseConverter.getMetadata();
-    
+
     return {
       ...baseMetadata,
       name: `Cached ${baseMetadata.name}`,
@@ -98,8 +104,8 @@ export class CachedConverter<TInput, TOutput> implements Converter<TInput, TOutp
       features: [
         ...(baseMetadata.features || []),
         "caching",
-        "performance-optimized"
-      ]
+        "performance-optimized",
+      ],
     };
   }
 
@@ -120,7 +126,10 @@ export class CachedConverter<TInput, TOutput> implements Converter<TInput, TOutp
   /**
    * Warm up cache with common inputs
    */
-  async warmCache(inputs: TInput[], config?: CachedConverterConfig): Promise<Result<number, Error>> {
+  async warmCache(
+    inputs: TInput[],
+    config?: CachedConverterConfig,
+  ): Promise<Result<number, Error>> {
     try {
       let warmed = 0;
 
@@ -143,7 +152,7 @@ export class CachedConverter<TInput, TOutput> implements Converter<TInput, TOutp
   async invalidateCache(pattern?: string): Promise<Result<number, Error>> {
     try {
       const keysResult = await this.cache.keys(pattern);
-      
+
       if (Result.isErr(keysResult)) {
         return Result.err(keysResult.error);
       }

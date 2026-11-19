@@ -1,8 +1,8 @@
 import {
+  ConversionError,
   Converter,
   ConverterConfig,
   ConverterMetadata,
-  ConversionError,
   ErrorCode,
   Result,
 } from "../../shared/types/index.ts";
@@ -40,20 +40,20 @@ export type USAPhone = z.infer<typeof USAPhoneSchema>;
  * EU country codes to US area codes mapping (for demonstration)
  */
 const EU_COUNTRY_CODE_TO_US_AREA: Record<string, string> = {
-  "44": "212",  // UK → New York
-  "33": "310",  // France → Los Angeles
-  "49": "312",  // Germany → Chicago
-  "39": "305",  // Italy → Miami
-  "34": "415",  // Spain → San Francisco
-  "31": "617",  // Netherlands → Boston
-  "32": "202",  // Belgium → Washington DC
-  "48": "773",  // Poland → Chicago
-  "46": "206",  // Sweden → Seattle
-  "45": "503",  // Denmark → Portland
-  "43": "303",  // Austria → Denver
+  "44": "212", // UK → New York
+  "33": "310", // France → Los Angeles
+  "49": "312", // Germany → Chicago
+  "39": "305", // Italy → Miami
+  "34": "415", // Spain → San Francisco
+  "31": "617", // Netherlands → Boston
+  "32": "202", // Belgium → Washington DC
+  "48": "773", // Poland → Chicago
+  "46": "206", // Sweden → Seattle
+  "45": "503", // Denmark → Portland
+  "43": "303", // Austria → Denver
   "353": "617", // Ireland → Boston
   "351": "401", // Portugal → Rhode Island
-  "30": "305",  // Greece → Miami
+  "30": "305", // Greece → Miami
   "420": "216", // Czech Republic → Cleveland
   "358": "612", // Finland → Minneapolis
 };
@@ -83,13 +83,13 @@ export class EuToUsaPhoneConverter implements Converter<EUPhone, USAPhone> {
 
       // Clean the phone number
       const cleanedNumber = this.cleanPhoneNumber(input.number);
-      
+
       // Map to US area code based on country
       const areaCode = this.mapToUSAreaCode(input.countryCode);
-      
+
       // Extract or generate exchange and line numbers
       const { exchangeCode, lineNumber } = this.extractUSPhoneComponents(cleanedNumber);
-      
+
       // Format the phone number
       const formatted = this.formatUSPhone(areaCode, exchangeCode, lineNumber, input.extension);
       const e164 = this.formatE164(areaCode, exchangeCode, lineNumber);
@@ -157,12 +157,12 @@ export class EuToUsaPhoneConverter implements Converter<EUPhone, USAPhone> {
   private mapToUSAreaCode(countryCode: string): string {
     // Remove + if present
     const code = countryCode.replace("+", "");
-    
+
     const areaCode = EU_COUNTRY_CODE_TO_US_AREA[code];
     if (areaCode) {
       return areaCode;
     }
-    
+
     // Default to New York area code
     return "212";
   }
@@ -176,15 +176,15 @@ export class EuToUsaPhoneConverter implements Converter<EUPhone, USAPhone> {
   } {
     // Ensure we have at least 7 digits for a US phone number
     let paddedNumber = cleanedNumber;
-    
+
     if (paddedNumber.length < 7) {
       // Pad with random digits for demo
       paddedNumber = paddedNumber.padEnd(7, "5");
     }
-    
+
     // Take last 7 digits for exchange and line number
     const last7 = paddedNumber.slice(-7);
-    
+
     return {
       exchangeCode: last7.substring(0, 3),
       lineNumber: last7.substring(3, 7),
@@ -201,11 +201,11 @@ export class EuToUsaPhoneConverter implements Converter<EUPhone, USAPhone> {
     extension?: string,
   ): string {
     let formatted = `(${areaCode}) ${exchangeCode}-${lineNumber}`;
-    
+
     if (extension) {
       formatted += ` ext. ${extension}`;
     }
-    
+
     return formatted;
   }
 
@@ -226,16 +226,16 @@ export class EuToUsaPhoneConverter implements Converter<EUPhone, USAPhone> {
   parseEUPhone(phoneString: string): EUPhone | null {
     // Match common EU phone formats
     const match = phoneString.match(/^\+?(\d{1,3})\s*(.+)$/);
-    
+
     if (!match) {
       return null;
     }
-    
+
     const [, countryCode, number] = match;
-    
+
     // Check for extension
     const extMatch = number.match(/(.+)\s+ext\.?\s*(\d+)/i);
-    
+
     if (extMatch) {
       return {
         countryCode,
@@ -243,7 +243,7 @@ export class EuToUsaPhoneConverter implements Converter<EUPhone, USAPhone> {
         extension: extMatch[2],
       };
     }
-    
+
     return {
       countryCode,
       number,

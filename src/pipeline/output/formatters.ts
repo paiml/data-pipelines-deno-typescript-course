@@ -1,4 +1,4 @@
-import { USARecord, PipelineConfig } from "../types.ts";
+import { PipelineConfig, USARecord } from "../types.ts";
 import { Result } from "../../shared/types/index.ts";
 
 /**
@@ -25,18 +25,16 @@ export class JsonFormatter implements OutputFormatter {
   }
 
   format(record: USARecord): string {
-    const output = this.config.includeMetadata
-      ? record
-      : { id: record.id, data: record.data };
-    
+    const output = this.config.includeMetadata ? record : { id: record.id, data: record.data };
+
     return JSON.stringify(output);
   }
 
   formatBatch(records: USARecord[]): string {
     const output = this.config.includeMetadata
       ? records
-      : records.map(r => ({ id: r.id, data: r.data }));
-    
+      : records.map((r) => ({ id: r.id, data: r.data }));
+
     return JSON.stringify(output, null, 2);
   }
 
@@ -60,16 +58,14 @@ export class NdjsonFormatter implements OutputFormatter {
   }
 
   format(record: USARecord): string {
-    const output = this.config.includeMetadata
-      ? record
-      : { id: record.id, data: record.data };
-    
+    const output = this.config.includeMetadata ? record : { id: record.id, data: record.data };
+
     return JSON.stringify(output);
   }
 
   formatBatch(records: USARecord[]): string {
     return records
-      .map(record => this.format(record))
+      .map((record) => this.format(record))
       .join("\n");
   }
 
@@ -95,43 +91,43 @@ export class CsvFormatter implements OutputFormatter {
 
   format(record: USARecord): string {
     const flat = this.flattenRecord(record);
-    const values = Array.from(this.headers).map(header => {
+    const values = Array.from(this.headers).map((header) => {
       const value = flat[header];
       return this.escapeCSV(String(value ?? ""));
     });
-    
+
     return values.join(",");
   }
 
   formatBatch(records: USARecord[]): string {
     if (records.length === 0) return "";
-    
+
     // Collect all headers
     this.headers.clear();
-    const flatRecords = records.map(r => this.flattenRecord(r));
-    flatRecords.forEach(flat => {
-      Object.keys(flat).forEach(key => this.headers.add(key));
+    const flatRecords = records.map((r) => this.flattenRecord(r));
+    flatRecords.forEach((flat) => {
+      Object.keys(flat).forEach((key) => this.headers.add(key));
     });
-    
+
     // Sort headers for consistency
     const sortedHeaders = Array.from(this.headers).sort();
     this.headers = new Set(sortedHeaders);
-    
+
     // Create CSV
     const lines: string[] = [];
-    
+
     // Add header row
-    lines.push(sortedHeaders.map(h => this.escapeCSV(h)).join(","));
-    
+    lines.push(sortedHeaders.map((h) => this.escapeCSV(h)).join(","));
+
     // Add data rows
     for (const flat of flatRecords) {
-      const values = sortedHeaders.map(header => {
+      const values = sortedHeaders.map((header) => {
         const value = flat[header];
         return this.escapeCSV(String(value ?? ""));
       });
       lines.push(values.join(","));
     }
-    
+
     return lines.join("\n");
   }
 
@@ -144,10 +140,10 @@ export class CsvFormatter implements OutputFormatter {
    */
   private flattenRecord(
     record: USARecord,
-    prefix = ""
+    prefix = "",
   ): Record<string, unknown> {
     const flat: Record<string, unknown> = {};
-    
+
     if (this.config.includeMetadata) {
       flat[`${prefix}id`] = record.id;
       flat[`${prefix}timestamp`] = record.timestamp.toISOString();
@@ -158,10 +154,10 @@ export class CsvFormatter implements OutputFormatter {
     } else {
       flat[`${prefix}id`] = record.id;
     }
-    
+
     // Flatten data object
     this.flattenObject(record.data, flat, `${prefix}data.`);
-    
+
     return flat;
   }
 
@@ -171,7 +167,7 @@ export class CsvFormatter implements OutputFormatter {
   private flattenObject(
     obj: Record<string, unknown>,
     result: Record<string, unknown>,
-    prefix: string
+    prefix: string,
   ): void {
     for (const [key, value] of Object.entries(obj)) {
       if (value === null || value === undefined) {
@@ -180,7 +176,7 @@ export class CsvFormatter implements OutputFormatter {
         this.flattenObject(
           value as Record<string, unknown>,
           result,
-          `${prefix}${key}.`
+          `${prefix}${key}.`,
         );
       } else if (Array.isArray(value)) {
         result[`${prefix}${key}`] = JSON.stringify(value);
@@ -214,10 +210,10 @@ export class OutputWriter {
   constructor(
     format: "json" | "csv" | "ndjson" = "json",
     bufferSize = 100,
-    config?: Partial<PipelineConfig["output"]>
+    config?: Partial<PipelineConfig["output"]>,
   ) {
     this.bufferSize = bufferSize;
-    
+
     switch (format) {
       case "csv":
         this.formatter = new CsvFormatter(config);
@@ -235,11 +231,11 @@ export class OutputWriter {
    */
   async writeRecord(
     record: USARecord,
-    writer?: WritableStreamDefaultWriter<Uint8Array>
+    writer?: WritableStreamDefaultWriter<Uint8Array>,
   ): Promise<void> {
     const formatted = this.formatter.format(record);
     const encoded = new TextEncoder().encode(formatted + "\n");
-    
+
     if (writer) {
       await writer.write(encoded);
     } else {
@@ -252,10 +248,10 @@ export class OutputWriter {
    */
   async bufferRecord(
     record: USARecord,
-    writer?: WritableStreamDefaultWriter<Uint8Array>
+    writer?: WritableStreamDefaultWriter<Uint8Array>,
   ): Promise<void> {
     this.buffer.push(record);
-    
+
     if (this.buffer.length >= this.bufferSize) {
       await this.flush(writer);
     }
@@ -266,16 +262,16 @@ export class OutputWriter {
    */
   async flush(writer?: WritableStreamDefaultWriter<Uint8Array>): Promise<void> {
     if (this.buffer.length === 0) return;
-    
+
     const formatted = this.formatter.formatBatch(this.buffer);
     const encoded = new TextEncoder().encode(formatted + "\n");
-    
+
     if (writer) {
       await writer.write(encoded);
     } else {
       await Deno.stdout.write(encoded);
     }
-    
+
     this.buffer = [];
   }
 
@@ -284,7 +280,7 @@ export class OutputWriter {
    */
   async writeToFile(
     records: USARecord[],
-    path: string
+    path: string,
   ): Promise<Result<void, Error>> {
     try {
       const formatted = this.formatter.formatBatch(records);
@@ -292,7 +288,7 @@ export class OutputWriter {
       return Result.ok(undefined);
     } catch (error) {
       return Result.err(
-        error instanceof Error ? error : new Error(String(error))
+        error instanceof Error ? error : new Error(String(error)),
       );
     }
   }
@@ -303,12 +299,15 @@ export class OutputWriter {
   createWritableStream(): WritableStream<USARecord> {
     const formatter = this.formatter;
     const encoder = new TextEncoder();
-    
+
     return new WritableStream<USARecord>({
-      write(record) {
+      async write(record) {
         const formatted = formatter.format(record);
         const encoded = encoder.encode(formatted + "\n");
-        return Deno.stdout.write(encoded);
+        let offset = 0;
+        while (offset < encoded.length) {
+          offset += await Deno.stdout.write(encoded.subarray(offset));
+        }
       },
     });
   }

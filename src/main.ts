@@ -5,7 +5,7 @@
  *
  * Production-grade data pipeline server for converting EU data formats to USA standards.
  * Supports currency, units, dates, numbers, addresses, phone, tax, and privacy conversions.
- * 
+ *
  * Features:
  * - RESTful API for data conversion
  * - Health checks and monitoring
@@ -40,41 +40,40 @@ const router = new Router();
 // Middleware
 app.use(async (ctx, next) => {
   const start = Date.now();
-  
+
   try {
     await next();
     const duration = Date.now() - start;
-    
+
     metrics.observeHistogram("http_request_duration_ms", duration, {
       method: ctx.request.method,
       status: ctx.response.status?.toString() || "unknown",
       path: ctx.request.url.pathname,
     });
-    
+
     metrics.incrementCounter("http_requests_total", 1, {
       method: ctx.request.method,
       status: ctx.response.status?.toString() || "unknown",
     });
-    
   } catch (error) {
     const duration = Date.now() - start;
-    
+
     metrics.observeHistogram("http_request_duration_ms", duration, {
       method: ctx.request.method,
       status: "500",
       path: ctx.request.url.pathname,
     });
-    
+
     metrics.incrementCounter("http_requests_total", 1, {
       method: ctx.request.method,
       status: "500",
     });
-    
+
     metrics.incrementCounter("http_request_errors_total", 1, {
       method: ctx.request.method,
-      error: error.name || "Unknown",
+      error: error instanceof Error ? error.name : "Unknown",
     });
-    
+
     throw error;
   }
 });
@@ -93,9 +92,9 @@ router.get("/health", (ctx) => {
       circuitBreakers: circuitBreakers ? "available" : "unavailable",
       dlq: dlqManager ? "available" : "unavailable",
       degradation: degradation ? "available" : "unavailable",
-    }
+    },
   };
-  
+
   ctx.response.status = 200;
   ctx.response.body = healthStatus;
 });
@@ -105,7 +104,7 @@ router.get("/ready", async (ctx) => {
   try {
     // Check if all systems are ready
     await cacheManager.initialize();
-    
+
     const readinessStatus = {
       ready: true,
       timestamp: new Date().toISOString(),
@@ -113,16 +112,16 @@ router.get("/ready", async (ctx) => {
         cache: "ready",
         metrics: "ready",
         resilience: "ready",
-      }
+      },
     };
-    
+
     ctx.response.status = 200;
     ctx.response.body = readinessStatus;
   } catch (error) {
     ctx.response.status = 503;
     ctx.response.body = {
       ready: false,
-      error: error.message,
+      error: error instanceof Error ? error.message : String(error),
       timestamp: new Date().toISOString(),
     };
   }
@@ -132,20 +131,20 @@ router.get("/ready", async (ctx) => {
 router.get("/metrics", (ctx) => {
   // Add system metrics
   metrics.setGauge("process_uptime_seconds", performance.now() / 1000);
-  
+
   if (Deno.systemMemoryInfo) {
     const memInfo = Deno.systemMemoryInfo();
     metrics.setGauge("system_memory_total_bytes", memInfo.total);
     metrics.setGauge("system_memory_free_bytes", memInfo.free);
     metrics.setGauge("system_memory_available_bytes", memInfo.available);
   }
-  
+
   // Circuit breaker metrics
   const cbStats = circuitBreakers.getHealthStatus();
   metrics.setGauge("circuit_breakers_healthy", cbStats.healthy);
   metrics.setGauge("circuit_breakers_degraded", cbStats.degraded);
   metrics.setGauge("circuit_breakers_failed", cbStats.failed);
-  
+
   ctx.response.headers.set("Content-Type", "text/plain; version=0.0.4");
   ctx.response.body = metrics.exportPrometheus();
 });
@@ -169,12 +168,12 @@ router.get("/", (ctx) => {
     version: "1.0.0",
     endpoints: {
       health: "/health",
-      ready: "/ready", 
+      ready: "/ready",
       metrics: "/metrics",
       version: "/version",
-      docs: "/docs"
+      docs: "/docs",
     },
-    status: "operational"
+    status: "operational",
   };
 });
 
@@ -185,26 +184,26 @@ router.get("/docs", (ctx) => {
     description: "Production-grade data pipeline for converting EU data formats to USA standards",
     features: [
       "Currency conversion (EUR → USD)",
-      "Unit conversion (Metric → Imperial)", 
+      "Unit conversion (Metric → Imperial)",
       "Date format conversion (DD/MM/YYYY → MM/DD/YYYY)",
       "Number format conversion (European → US)",
       "Address format conversion",
       "Phone number conversion",
       "Tax calculation (VAT → Sales Tax)",
-      "Privacy compliance (GDPR → CCPA)"
+      "Privacy compliance (GDPR → CCPA)",
     ],
     resilience: [
       "Circuit breakers",
-      "Retry policies with exponential backoff", 
+      "Retry policies with exponential backoff",
       "Dead letter queues",
-      "Graceful degradation"
+      "Graceful degradation",
     ],
     performance: [
       "Multi-tier caching (L1 memory + L2 Redis)",
       "Parallel processing with worker pools",
       "Memory optimization and stream processing",
-      "Real-time monitoring and alerting"
-    ]
+      "Real-time monitoring and alerting",
+    ],
   };
 });
 
@@ -214,15 +213,17 @@ app.use(async (ctx, next) => {
     await next();
   } catch (err) {
     console.error(`❌ Request error:`, err);
-    
+
     metrics.incrementCounter("http_request_errors_total", 1, {
-      error: err.name || "Unknown",
+      error: err instanceof Error ? err.name : "Unknown",
     });
-    
-    ctx.response.status = err.status || 500;
+
+    ctx.response.status = (err as { status?: number }).status || 500;
     ctx.response.body = {
       error: "Internal Server Error",
-      message: Deno.env.get("ENVIRONMENT") === "development" ? err.message : "Something went wrong",
+      message: Deno.env.get("ENVIRONMENT") === "development"
+        ? (err instanceof Error ? err.message : String(err))
+        : "Something went wrong",
       timestamp: new Date().toISOString(),
       requestId: crypto.randomUUID(),
     };
@@ -240,20 +241,20 @@ app.use(pipelineRoutes.allowedMethods());
 // Graceful shutdown
 function setupGracefulShutdown() {
   const signals: Deno.Signal[] = ["SIGTERM", "SIGINT"];
-  
+
   for (const signal of signals) {
     Deno.addSignalListener(signal, async () => {
       console.log(`📥 Received ${signal}, starting graceful shutdown...`);
-      
+
       try {
         // Stop accepting new connections
         console.log("🛑 Stopping server...");
-        
+
         // Close resources
         degradation.close();
         await dlqManager.closeAll();
         await cacheManager.close();
-        
+
         console.log("✅ Graceful shutdown completed");
         Deno.exit(0);
       } catch (error) {
@@ -270,49 +271,48 @@ export async function main(): Promise<void> {
     console.log("📚 Course: Data Pipelines with Deno");
     console.log("🎯 Production-Ready Web Service");
     console.log("");
-    
+
     // Initialize systems
     console.log("🔧 Initializing systems...");
     await cacheManager.initialize();
-    
+
     // Setup health checks
     degradation.registerHealthCheck("cache", async () => {
       const stats = await cacheManager.getStats();
-      return Result.isOk(stats) 
+      return Result.isOk(stats)
         ? Result.ok({
-            name: "cache",
-            status: "healthy" as const,
-            responseTime: 1,
-            timestamp: Date.now(),
-            metadata: { tiers: stats.value.hits }
-          })
+          name: "cache",
+          status: "healthy" as const,
+          responseTime: 1,
+          timestamp: Date.now(),
+          metadata: { tiers: stats.value.hits },
+        })
         : Result.err(new Error("Cache unhealthy"));
     });
-    
+
     degradation.registerHealthCheck("metrics", async () => {
       return Result.ok({
         name: "metrics",
         status: "healthy" as const,
         responseTime: 1,
         timestamp: Date.now(),
-        metadata: { collected: metrics.getMetrics().length }
+        metadata: { collected: metrics.getMetrics().length },
       });
     });
-    
+
     // Setup graceful shutdown
     setupGracefulShutdown();
-    
+
     const port = parseInt(Deno.env.get("PORT") || "8000");
     const hostname = Deno.env.get("HOSTNAME") || "0.0.0.0";
-    
+
     console.log(`🌐 Server starting on http://${hostname}:${port}`);
     console.log(`📊 Metrics available at http://${hostname}:${port}/metrics`);
     console.log(`🏥 Health check at http://${hostname}:${port}/health`);
     console.log("✅ Server ready!");
     console.log("");
-    
+
     await app.listen({ port, hostname });
-    
   } catch (error) {
     console.error("❌ Failed to start server:", error);
     Deno.exit(1);

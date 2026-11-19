@@ -74,7 +74,7 @@ export class DeadLetterQueue<T = unknown> {
     totalProcessingTime: 0,
     successfulProcessing: 0,
   };
-  private processingTimer?: number;
+  private processingTimer?: ReturnType<typeof setInterval>;
 
   constructor(private name: string, config: DLQConfig = {}) {
     this.config = {
@@ -96,7 +96,7 @@ export class DeadLetterQueue<T = unknown> {
   /**
    * Add entry to dead letter queue
    */
-  async add(entry: Omit<DLQEntry<T>, 'id' | 'timestamp'>): Promise<Result<string, Error>> {
+  async add(entry: Omit<DLQEntry<T>, "id" | "timestamp">): Promise<Result<string, Error>> {
     try {
       const id = this.generateId();
       const dlqEntry: DLQEntry<T> = {
@@ -136,7 +136,7 @@ export class DeadLetterQueue<T = unknown> {
   async remove(id: string): Promise<Result<boolean, Error>> {
     try {
       const removed = this.entries.delete(id);
-      
+
       if (removed && this.config.persistence === "file") {
         await this.persistToFile();
       }
@@ -176,7 +176,9 @@ export class DeadLetterQueue<T = unknown> {
 
       return Result.ok(retryableEntries);
     } catch (error) {
-      return Result.err(error instanceof Error ? error : new Error("Failed to get retryable entries"));
+      return Result.err(
+        error instanceof Error ? error : new Error("Failed to get retryable entries"),
+      );
     }
   }
 
@@ -185,7 +187,7 @@ export class DeadLetterQueue<T = unknown> {
    */
   async process(
     processor: EntryProcessor<T>,
-    batchSize?: number
+    batchSize?: number,
   ): Promise<Result<DLQProcessingResult, Error>> {
     try {
       const retryableResult = await this.getRetryableEntries();
@@ -206,10 +208,10 @@ export class DeadLetterQueue<T = unknown> {
 
       for (const entry of entries) {
         result.processed++;
-        
+
         try {
           const processResult = await processor(entry);
-          
+
           if (Result.isOk(processResult)) {
             // Success - remove from DLQ
             await this.remove(entry.id);
@@ -239,12 +241,14 @@ export class DeadLetterQueue<T = unknown> {
       const processingTime = Date.now() - startTime;
       this.stats.totalProcessingTime += processingTime;
       this.stats.processedToday += result.processed;
-      
+
       result.remaining = this.entries.size;
 
       return Result.ok(result);
     } catch (error) {
-      return Result.err(error instanceof Error ? error : new Error("Failed to process DLQ entries"));
+      return Result.err(
+        error instanceof Error ? error : new Error("Failed to process DLQ entries"),
+      );
     }
   }
 
@@ -273,7 +277,9 @@ export class DeadLetterQueue<T = unknown> {
 
       return Result.ok(clearedCount);
     } catch (error) {
-      return Result.err(error instanceof Error ? error : new Error("Failed to clear expired entries"));
+      return Result.err(
+        error instanceof Error ? error : new Error("Failed to clear expired entries"),
+      );
     }
   }
 
@@ -293,9 +299,11 @@ export class DeadLetterQueue<T = unknown> {
         entriesByQueue[entry.originalQueue] = (entriesByQueue[entry.originalQueue] || 0) + 1;
 
         // Count retryable
-        if (!this.isExpired(entry) && 
-            entry.attemptCount < entry.maxAttempts &&
-            (!entry.nextRetryTime || entry.nextRetryTime <= now)) {
+        if (
+          !this.isExpired(entry) &&
+          entry.attemptCount < entry.maxAttempts &&
+          (!entry.nextRetryTime || entry.nextRetryTime <= now)
+        ) {
           retryableCount++;
         }
 
@@ -311,7 +319,7 @@ export class DeadLetterQueue<T = unknown> {
         }
       }
 
-      const successRate = this.stats.processedToday > 0 
+      const successRate = this.stats.processedToday > 0
         ? (this.stats.successfulProcessing / this.stats.processedToday) * 100
         : 0;
 
@@ -350,20 +358,20 @@ export class DeadLetterQueue<T = unknown> {
       let filteredEntries = Array.from(this.entries.values());
 
       if (filter?.queue) {
-        filteredEntries = filteredEntries.filter(entry => entry.originalQueue === filter.queue);
+        filteredEntries = filteredEntries.filter((entry) => entry.originalQueue === filter.queue);
       }
 
       if (filter?.maxAge) {
-        filteredEntries = filteredEntries.filter(entry => 
+        filteredEntries = filteredEntries.filter((entry) =>
           (now - entry.timestamp) <= filter.maxAge!
         );
       }
 
       if (filter?.retryable !== undefined) {
-        filteredEntries = filteredEntries.filter(entry => {
-          const isRetryable = !this.isExpired(entry) && 
-                             entry.attemptCount < entry.maxAttempts &&
-                             (!entry.nextRetryTime || entry.nextRetryTime <= now);
+        filteredEntries = filteredEntries.filter((entry) => {
+          const isRetryable = !this.isExpired(entry) &&
+            entry.attemptCount < entry.maxAttempts &&
+            (!entry.nextRetryTime || entry.nextRetryTime <= now);
           return filter.retryable ? isRetryable : !isRetryable;
         });
       }
@@ -443,7 +451,7 @@ export class DeadLetterQueue<T = unknown> {
     entry.attemptCount++;
     entry.error = error;
     entry.nextRetryTime = Date.now() + this.config.retryDelay;
-    
+
     if (this.config.persistence === "file") {
       await this.persistToFile();
     }
@@ -468,14 +476,14 @@ export class DeadLetterQueue<T = unknown> {
    */
   private async persistToFile(): Promise<void> {
     if (this.config.persistence !== "file") return;
-    
+
     try {
       const data = {
         entries: Array.from(this.entries.entries()),
         stats: this.stats,
         timestamp: Date.now(),
       };
-      
+
       // In real implementation, would use Deno.writeTextFile
       console.log(`Would persist DLQ '${this.name}' to ${this.config.filePath}:`, {
         entriesCount: data.entries.length,
@@ -485,7 +493,6 @@ export class DeadLetterQueue<T = unknown> {
       console.error(`Failed to persist DLQ '${this.name}':`, error);
     }
   }
-
 }
 
 /**
@@ -499,12 +506,12 @@ export class DLQManager {
    */
   getOrCreateDLQ<T>(name: string, config?: DLQConfig): DeadLetterQueue<T> {
     let dlq = this.queues.get(name) as DeadLetterQueue<T>;
-    
+
     if (!dlq) {
       dlq = new DeadLetterQueue<T>(name, config);
       this.queues.set(name, dlq as DeadLetterQueue<unknown>);
     }
-    
+
     return dlq;
   }
 
@@ -546,7 +553,7 @@ export class DLQManager {
   async getAggregatedStats(): Promise<Result<Record<string, DLQStats>, Error>> {
     try {
       const stats: Record<string, DLQStats> = {};
-      
+
       for (const [name, dlq] of this.queues.entries()) {
         const dlqStatsResult = await dlq.getStats();
         if (Result.isErr(dlqStatsResult)) {
@@ -557,7 +564,9 @@ export class DLQManager {
 
       return Result.ok(stats);
     } catch (error) {
-      return Result.err(error instanceof Error ? error : new Error("Failed to get aggregated stats"));
+      return Result.err(
+        error instanceof Error ? error : new Error("Failed to get aggregated stats"),
+      );
     }
   }
 
@@ -566,11 +575,11 @@ export class DLQManager {
    */
   async processAll<T>(
     processor: EntryProcessor<T>,
-    batchSize?: number
+    batchSize?: number,
   ): Promise<Result<Record<string, DLQProcessingResult>, Error>> {
     try {
       const results: Record<string, DLQProcessingResult> = {};
-      
+
       for (const [name, dlq] of this.queues.entries()) {
         const processResult = await (dlq as DeadLetterQueue<T>).process(processor, batchSize);
         if (Result.isErr(processResult)) {

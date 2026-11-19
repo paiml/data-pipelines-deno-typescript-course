@@ -26,7 +26,7 @@ async function cleanDirectory(path: string): Promise<boolean> {
     }
     return false;
   } catch (error) {
-    console.error(`❌ Failed to remove ${path}:`, error.message);
+    console.error(`❌ Failed to remove ${path}:`, error instanceof Error ? error.message : String(error));
     return false;
   }
 }
@@ -41,7 +41,7 @@ async function cleanGlob(pattern: string): Promise<number> {
       }
     }
   } catch (error) {
-    console.error(`❌ Failed to clean pattern ${pattern}:`, error.message);
+    console.error(`❌ Failed to clean pattern ${pattern}:`, error instanceof Error ? error.message : String(error));
   }
   return count;
 }

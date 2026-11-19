@@ -3,7 +3,7 @@ import { Result } from "../types/result.ts";
 /**
  * Worker task interface
  */
-export interface WorkerTask<TInput = any, TOutput = any> {
+export interface WorkerTask<TInput = any> {
   id: string;
   type: string;
   input: TInput;
@@ -47,7 +47,7 @@ export class WorkerPool {
     reject: (error: Error) => void;
     timeout?: number;
   }>();
-  
+
   private config: Required<WorkerConfig>;
   private isShuttingDown = false;
   private stats = {
@@ -87,7 +87,7 @@ export class WorkerPool {
    * Submit task for processing
    */
   async submitTask<TInput, TOutput>(
-    task: WorkerTask<TInput, TOutput>
+    task: WorkerTask<TInput>,
   ): Promise<Result<TOutput, Error>> {
     if (this.isShuttingDown) {
       return Result.err(new Error("Worker pool is shutting down"));
@@ -123,12 +123,12 @@ export class WorkerPool {
    * Submit multiple tasks in batch
    */
   async submitBatch<TInput, TOutput>(
-    tasks: WorkerTask<TInput, TOutput>[]
+    tasks: WorkerTask<TInput>[],
   ): Promise<Result<WorkerResult<TOutput>[], Error>> {
     try {
-      const promises = tasks.map(task => this.submitTask(task));
+      const promises = tasks.map((task) => this.submitTask<TInput, TOutput>(task));
       const results = await Promise.all(promises);
-      
+
       const batchResults: WorkerResult<TOutput>[] = [];
       const errors: Error[] = [];
 
@@ -153,7 +153,9 @@ export class WorkerPool {
       }
 
       if (errors.length === results.length) {
-        return Result.err(new Error(`All batch tasks failed: ${errors.map(e => e.message).join(", ")}`));
+        return Result.err(
+          new Error(`All batch tasks failed: ${errors.map((e) => e.message).join(", ")}`),
+        );
       }
 
       return Result.ok(batchResults);
@@ -203,7 +205,7 @@ export class WorkerPool {
 
       try {
         await Promise.race([shutdownPromise, timeoutPromise]);
-      } catch (error) {
+      } catch {
         console.warn("Forced shutdown due to timeout");
       }
 
@@ -242,7 +244,7 @@ export class WorkerPool {
         // Remove workers
         const toRemove = currentSize - targetSize;
         const availableWorkers = Array.from(this.availableWorkers);
-        
+
         for (let i = 0; i < Math.min(toRemove, availableWorkers.length); i++) {
           const workerId = availableWorkers[i];
           await this.removeWorker(workerId);
@@ -260,7 +262,7 @@ export class WorkerPool {
    */
   private async createWorker(): Promise<string> {
     const workerId = `worker-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-    
+
     // Mock worker creation for course demonstration
     // In production, this would create actual Web Workers
     const mockWorker = {
@@ -379,8 +381,8 @@ export class WorkerPool {
     // Update statistics
     this.stats.tasksCompleted++;
     if (result.success) {
-      this.stats.averageExecutionTime = 
-        (this.stats.averageExecutionTime * (this.stats.tasksCompleted - 1) + result.executionTime) / 
+      this.stats.averageExecutionTime =
+        (this.stats.averageExecutionTime * (this.stats.tasksCompleted - 1) + result.executionTime) /
         this.stats.tasksCompleted;
     } else {
       this.stats.tasksFailed++;
@@ -420,7 +422,7 @@ export class WorkerPool {
    */
   private async waitForPendingTasks(): Promise<void> {
     while (this.pendingTasks.size > 0 || this.taskQueue.length > 0) {
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
     }
   }
 
@@ -429,18 +431,18 @@ export class WorkerPool {
    */
   terminate(): void {
     this.isShuttingDown = true;
-    
+
     // Terminate all workers
-    for (const [workerId, worker] of this.workers) {
+    for (const worker of this.workers.values()) {
       worker.terminate();
     }
-    
+
     // Clear all collections
     this.workers.clear();
     this.availableWorkers.clear();
     this.busyWorkers.clear();
     this.taskQueue = [];
-    
+
     // Reject all pending tasks
     for (const [_, pendingTask] of this.pendingTasks) {
       pendingTask.reject(new Error("Worker pool terminated"));

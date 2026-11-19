@@ -60,23 +60,20 @@ export class StreamOptimizer {
    * Create optimized transform stream
    */
   createOptimizedStream<T>(
-    transformer: (chunk: T) => Promise<T> | T
+    transformer: (chunk: T) => Promise<T> | T,
   ): TransformStream<T, OptimizedChunk> {
+    // deno-lint-ignore no-this-alias -- stream callbacks are object methods and need the outer instance
     const optimizer = this;
-    
-    return new TransformStream({
-      start(controller) {
-        // Initialize stream
-      },
 
+    return new TransformStream({
       async transform(chunk: T, controller) {
         try {
           // Transform the chunk
           const transformedChunk = await transformer(chunk);
-          
+
           // Create optimized chunk
           const optimizedChunk = await optimizer.optimizeChunk(transformedChunk);
-          
+
           if (Result.isOk(optimizedChunk)) {
             controller.enqueue(optimizedChunk.value);
             optimizer.updateStats(optimizedChunk.value);
@@ -92,10 +89,10 @@ export class StreamOptimizer {
         }
       },
 
-      flush(controller) {
+      flush() {
         // Cleanup
         optimizer.cleanup();
-      }
+      },
     });
   }
 
@@ -103,14 +100,11 @@ export class StreamOptimizer {
    * Create chunked readable stream
    */
   createChunkedStream(data: Uint8Array): ReadableStream<OptimizedChunk> {
+    // deno-lint-ignore no-this-alias -- stream callbacks are object methods and need the outer instance
     const optimizer = this;
     let offset = 0;
-    
-    return new ReadableStream({
-      start(controller) {
-        // Initialize
-      },
 
+    return new ReadableStream({
       pull(controller) {
         if (offset >= data.length) {
           controller.close();
@@ -129,7 +123,7 @@ export class StreamOptimizer {
       cancel(reason) {
         console.log("Stream cancelled:", reason);
         optimizer.cleanup();
-      }
+      },
     });
   }
 
@@ -137,19 +131,16 @@ export class StreamOptimizer {
    * Create memory-efficient writable stream
    */
   createOptimizedWritableStream<T>(
-    writer: (chunk: OptimizedChunk) => Promise<void> | void
+    writer: (chunk: OptimizedChunk) => Promise<void> | void,
   ): WritableStream<T> {
+    // deno-lint-ignore no-this-alias -- stream callbacks are object methods and need the outer instance
     const optimizer = this;
-    
-    return new WritableStream({
-      start(controller) {
-        // Initialize
-      },
 
+    return new WritableStream({
       async write(chunk: T, controller) {
         try {
           const optimizedChunk = await optimizer.optimizeChunk(chunk);
-          
+
           if (Result.isOk(optimizedChunk)) {
             await writer(optimizedChunk.value);
             optimizer.updateStats(optimizedChunk.value);
@@ -169,7 +160,7 @@ export class StreamOptimizer {
       abort(reason) {
         console.log("Stream aborted:", reason);
         optimizer.cleanup();
-      }
+      },
     });
   }
 
@@ -191,7 +182,7 @@ export class StreamOptimizer {
         if (Result.isOk(compressionResult) && compressionResult.value.length < originalSize) {
           data = compressionResult.value;
           compressed = true;
-          this.stats.compressionSavings += (originalSize - data.length);
+          this.stats.compressionSavings += originalSize - data.length;
         }
       }
 
@@ -252,16 +243,16 @@ export class StreamOptimizer {
    */
   getStats() {
     const poolStats = this.memoryPool.getStats();
-    
+
     return {
       ...this.stats,
       memoryPool: poolStats,
       activeStreams: this.activeStreams.size,
-      averageChunkSize: this.stats.chunksProcessed > 0 
+      averageChunkSize: this.stats.chunksProcessed > 0
         ? Math.round(this.stats.bytesProcessed / this.stats.chunksProcessed)
         : 0,
-      compressionRatio: this.stats.compressionSavings > 0 
-        ? (this.stats.compressionSavings / this.stats.bytesProcessed) 
+      compressionRatio: this.stats.compressionSavings > 0
+        ? (this.stats.compressionSavings / this.stats.bytesProcessed)
         : 0,
     };
   }
@@ -272,7 +263,7 @@ export class StreamOptimizer {
   shouldApplyBackpressure(): boolean {
     const poolStats = this.memoryPool.getStats();
     const utilization = poolStats.allocatedSize / poolStats.totalSize;
-    
+
     return utilization > this.config.backpressureThreshold;
   }
 
@@ -290,7 +281,7 @@ export class StreamOptimizer {
         console.warn(`Failed to cancel stream ${streamId}:`, error);
       }
     }
-    
+
     this.activeStreams.clear();
   }
 
@@ -302,11 +293,11 @@ export class StreamOptimizer {
       if (chunk instanceof Uint8Array) {
         return chunk;
       }
-      
+
       if (typeof chunk === "string") {
         return new TextEncoder().encode(chunk);
       }
-      
+
       // Serialize as JSON for other types
       const json = JSON.stringify(chunk);
       return new TextEncoder().encode(json);
@@ -327,7 +318,7 @@ export class StreamOptimizer {
       const reader = compressionStream.readable.getReader();
 
       // Write data
-      await writer.write(data);
+      await writer.write(data as Uint8Array<ArrayBuffer>);
       await writer.close();
 
       // Read compressed result
@@ -337,7 +328,7 @@ export class StreamOptimizer {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        
+
         chunks.push(value);
         totalLength += value.length;
       }
@@ -367,7 +358,7 @@ export class StreamOptimizer {
       const reader = decompressionStream.readable.getReader();
 
       // Write compressed data
-      await writer.write(data);
+      await writer.write(data as Uint8Array<ArrayBuffer>);
       await writer.close();
 
       // Read decompressed result
@@ -377,7 +368,7 @@ export class StreamOptimizer {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        
+
         chunks.push(value);
         totalLength += value.length;
       }
@@ -402,7 +393,7 @@ export class StreamOptimizer {
   private updateStats(chunk: OptimizedChunk): void {
     this.stats.chunksProcessed++;
     this.stats.bytesProcessed += chunk.originalSize;
-    
+
     const poolStats = this.memoryPool.getStats();
     this.stats.memoryUsage = poolStats.allocatedSize;
   }

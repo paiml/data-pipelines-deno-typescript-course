@@ -9,16 +9,16 @@ export enum MetricUnit {
   CENTIMETER = "cm",
   METER = "m",
   KILOMETER = "km",
-  
+
   // Weight
   GRAM = "g",
   KILOGRAM = "kg",
   TONNE = "t",
-  
+
   // Volume
   MILLILITER = "ml",
   LITER = "l",
-  
+
   // Temperature
   CELSIUS = "°C",
 }
@@ -32,19 +32,19 @@ export enum ImperialUnit {
   FOOT = "ft",
   YARD = "yd",
   MILE = "mi",
-  
+
   // Weight
   OUNCE = "oz",
   POUND = "lb",
   TON = "ton",
-  
+
   // Volume
   FLUID_OUNCE = "fl oz",
   CUP = "cup",
   PINT = "pt",
   QUART = "qt",
   GALLON = "gal",
-  
+
   // Temperature
   FAHRENHEIT = "°F",
 }

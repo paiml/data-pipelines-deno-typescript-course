@@ -29,7 +29,7 @@ export class CacheManager<T = any> implements Cache<T> {
         config: { ttl: 60_000, maxSize: 1000, prefix: "l1" }, // 1 minute
         priority: 2,
       });
-      
+
       this.addTier({
         name: "L2",
         type: "redis",
@@ -37,7 +37,7 @@ export class CacheManager<T = any> implements Cache<T> {
         priority: 1,
       });
     } else {
-      tiers.forEach(tier => this.addTier(tier));
+      tiers.forEach((tier) => this.addTier(tier));
     }
   }
 
@@ -94,7 +94,7 @@ export class CacheManager<T = any> implements Cache<T> {
   async get(key: string): Promise<Result<T | null, Error>> {
     try {
       for (let i = 0; i < this.orderedTiers.length; i++) {
-        const { cache, name } = this.orderedTiers[i];
+        const { cache } = this.orderedTiers[i];
         const result = await cache.get(key);
 
         if (Result.isErr(result)) {
@@ -130,7 +130,9 @@ export class CacheManager<T = any> implements Cache<T> {
 
       // If all tiers failed, return error
       if (errors.length === this.orderedTiers.length) {
-        return Result.err(new Error(`All cache tiers failed: ${errors.map(e => e.message).join(", ")}`));
+        return Result.err(
+          new Error(`All cache tiers failed: ${errors.map((e) => e.message).join(", ")}`),
+        );
       }
 
       return Result.ok(undefined);
@@ -255,7 +257,7 @@ export class CacheManager<T = any> implements Cache<T> {
       for (const { cache } of this.orderedTiers) {
         const result = await cache.keys(pattern);
         if (Result.isOk(result)) {
-          result.value.forEach(key => allKeys.add(key));
+          result.value.forEach((key) => allKeys.add(key));
         }
       }
 
@@ -308,7 +310,7 @@ export class CacheManager<T = any> implements Cache<T> {
   async mset(entries: Map<string, T>, ttl?: number): Promise<Result<void, Error>> {
     try {
       for (const { cache } of this.orderedTiers) {
-        const result = await cache.mset(entries, ttl);
+        await cache.mset(entries, ttl);
         // Continue even if some tiers fail
       }
       return Result.ok(undefined);
@@ -335,7 +337,7 @@ export class CacheManager<T = any> implements Cache<T> {
    * Get list of all tiers
    */
   getTiers(): string[] {
-    return this.orderedTiers.map(t => t.name);
+    return this.orderedTiers.map((t) => t.name);
   }
 
   /**
@@ -347,7 +349,7 @@ export class CacheManager<T = any> implements Cache<T> {
       if (cache) {
         await cache.close();
         this.tiers.delete(name);
-        this.orderedTiers = this.orderedTiers.filter(t => t.name !== name);
+        this.orderedTiers = this.orderedTiers.filter((t) => t.name !== name);
       }
       return Result.ok(undefined);
     } catch (error) {

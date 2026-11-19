@@ -63,7 +63,7 @@ export class CircuitBreaker {
    */
   async execute<T>(
     fn: () => Promise<T>,
-    fallback?: () => Promise<T> | T
+    fallback?: () => Promise<T> | T,
   ): Promise<Result<T, Error>> {
     // Check if circuit is open and still in timeout
     if (this.state === "OPEN") {
@@ -87,12 +87,12 @@ export class CircuitBreaker {
       const startTime = Date.now();
       const result = await fn();
       const duration = Date.now() - startTime;
-      
+
       this.recordSuccess(duration);
       return Result.ok(result);
     } catch (error) {
       this.recordFailure();
-      
+
       // Try fallback if available
       if (fallback) {
         try {
@@ -102,8 +102,10 @@ export class CircuitBreaker {
           return Result.err(new Error(`Primary and fallback failed: ${error}, ${fallbackError}`));
         }
       }
-      
-      return Result.err(error instanceof Error ? error : new Error("Circuit breaker execution failed"));
+
+      return Result.err(
+        error instanceof Error ? error : new Error("Circuit breaker execution failed"),
+      );
     }
   }
 
@@ -112,11 +114,11 @@ export class CircuitBreaker {
    */
   getMetrics(): CircuitBreakerMetrics {
     this.cleanupOldCalls();
-    
+
     const now = Date.now();
     const recentCalls = this.getRecentCalls();
-    const errorRate = recentCalls.length > 0 
-      ? (recentCalls.filter(call => !call.success).length / recentCalls.length) * 100
+    const errorRate = recentCalls.length > 0
+      ? (recentCalls.filter((call) => !call.success).length / recentCalls.length) * 100
       : 0;
 
     return {
@@ -161,11 +163,11 @@ export class CircuitBreaker {
     if (this.state === "CLOSED" || this.state === "HALF_OPEN") {
       return true;
     }
-    
+
     if (this.state === "OPEN") {
       return Date.now() >= this.nextAttemptTime;
     }
-    
+
     return false;
   }
 
@@ -183,7 +185,7 @@ export class CircuitBreaker {
     this.totalCalls++;
     this.successCount++;
     this.lastSuccessTime = Date.now();
-    
+
     this.callHistory.push({
       timestamp: Date.now(),
       success: true,
@@ -204,7 +206,7 @@ export class CircuitBreaker {
     this.totalCalls++;
     this.failureCount++;
     this.lastFailureTime = Date.now();
-    
+
     this.callHistory.push({
       timestamp: Date.now(),
       success: false,
@@ -226,16 +228,16 @@ export class CircuitBreaker {
    */
   private shouldOpenCircuit(): boolean {
     const recentCalls = this.getRecentCalls();
-    
+
     // Not enough volume to make a decision
     if (recentCalls.length < this.config.volumeThreshold) {
       return false;
     }
 
     // Check error rate threshold
-    const errors = recentCalls.filter(call => !call.success).length;
+    const errors = recentCalls.filter((call) => !call.success).length;
     const errorRate = (errors / recentCalls.length) * 100;
-    
+
     return errorRate >= this.config.errorThresholdPercentage;
   }
 
@@ -268,7 +270,7 @@ export class CircuitBreaker {
    */
   private getRecentCalls(): Array<{ timestamp: number; success: boolean }> {
     const cutoff = Date.now() - this.config.monitoringPeriod;
-    return this.callHistory.filter(call => call.timestamp >= cutoff);
+    return this.callHistory.filter((call) => call.timestamp >= cutoff);
   }
 
   /**
@@ -276,7 +278,7 @@ export class CircuitBreaker {
    */
   private cleanupOldCalls(): void {
     const cutoff = Date.now() - this.config.monitoringPeriod * 2; // Keep double the monitoring period
-    this.callHistory = this.callHistory.filter(call => call.timestamp >= cutoff);
+    this.callHistory = this.callHistory.filter((call) => call.timestamp >= cutoff);
   }
 }
 
@@ -291,12 +293,12 @@ export class CircuitBreakerRegistry {
    */
   getOrCreate(name: string, config?: CircuitBreakerConfig): CircuitBreaker {
     let breaker = this.breakers.get(name);
-    
+
     if (!breaker) {
       breaker = new CircuitBreaker(name, config);
       this.breakers.set(name, breaker);
     }
-    
+
     return breaker;
   }
 
@@ -326,11 +328,11 @@ export class CircuitBreakerRegistry {
    */
   getAllMetrics(): Record<string, CircuitBreakerMetrics> {
     const metrics: Record<string, CircuitBreakerMetrics> = {};
-    
+
     for (const [name, breaker] of this.breakers.entries()) {
       metrics[name] = breaker.getMetrics();
     }
-    
+
     return metrics;
   }
 
@@ -348,7 +350,7 @@ export class CircuitBreakerRegistry {
    */
   getByState(state: CircuitBreakerState): CircuitBreaker[] {
     return Array.from(this.breakers.values())
-      .filter(breaker => breaker.getMetrics().state === state);
+      .filter((breaker) => breaker.getMetrics().state === state);
   }
 
   /**
@@ -363,7 +365,7 @@ export class CircuitBreakerRegistry {
     const closed = this.getByState("CLOSED").length;
     const halfOpen = this.getByState("HALF_OPEN").length;
     const open = this.getByState("OPEN").length;
-    
+
     return {
       healthy: closed,
       degraded: halfOpen,

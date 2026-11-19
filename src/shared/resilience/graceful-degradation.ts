@@ -8,7 +8,12 @@ export type HealthStatus = "healthy" | "degraded" | "critical" | "down";
 /**
  * Degradation strategy types
  */
-export type DegradationStrategy = "fallback" | "circuit-breaker" | "rate-limit" | "feature-toggle" | "cache-only";
+export type DegradationStrategy =
+  | "fallback"
+  | "circuit-breaker"
+  | "rate-limit"
+  | "feature-toggle"
+  | "cache-only";
 
 /**
  * Service health check result
@@ -72,7 +77,7 @@ export class GracefulDegradation {
   };
   private ruleActivations = new Map<string, number>();
   private ruleLastActivated = new Map<string, number>();
-  private monitoringTimer?: number;
+  private monitoringTimer?: ReturnType<typeof setInterval>;
 
   constructor(
     private name: string,
@@ -81,7 +86,7 @@ export class GracefulDegradation {
       enableAutoMonitoring?: boolean; // Auto-run health checks
       defaultTimeout?: number; // Default timeout for health checks
       maxConcurrentChecks?: number; // Maximum concurrent health checks
-    } = {}
+    } = {},
   ) {
     this.config = {
       healthCheckInterval: config.healthCheckInterval ?? 30_000, // 30 seconds
@@ -123,7 +128,7 @@ export class GracefulDegradation {
    */
   removeDegradationRule(name: string): boolean {
     const initialLength = this.degradationRules.length;
-    this.degradationRules = this.degradationRules.filter(rule => rule.name !== name);
+    this.degradationRules = this.degradationRules.filter((rule) => rule.name !== name);
     return this.degradationRules.length < initialLength;
   }
 
@@ -208,7 +213,7 @@ export class GracefulDegradation {
         // Evaluate rule condition
         if (rule.condition(healthChecks)) {
           newActiveRules.push(rule.name);
-          
+
           // Track activation
           const currentActivations = this.ruleActivations.get(rule.name) ?? 0;
           this.ruleActivations.set(rule.name, currentActivations + 1);
@@ -231,7 +236,9 @@ export class GracefulDegradation {
 
       return Result.ok(this.state.isActive);
     } catch (error) {
-      return Result.err(error instanceof Error ? error : new Error("Failed to evaluate degradation"));
+      return Result.err(
+        error instanceof Error ? error : new Error("Failed to evaluate degradation"),
+      );
     }
   }
 
@@ -243,7 +250,7 @@ export class GracefulDegradation {
     options?: {
       fallback?: () => Promise<T>;
       skipHealthCheck?: boolean;
-    }
+    },
   ): Promise<Result<T, Error>> {
     try {
       // Run health checks if not skipped
@@ -257,8 +264,8 @@ export class GracefulDegradation {
       // If degraded, try fallbacks first
       if (this.state.isActive) {
         for (const ruleName of this.state.activeRules) {
-          const rule = this.degradationRules.find(r => r.name === ruleName);
-          
+          const rule = this.degradationRules.find((r) => r.name === ruleName);
+
           if (rule?.strategy === "fallback" && rule.fallbackFn) {
             try {
               const fallbackResult = await rule.fallbackFn();
@@ -275,7 +282,9 @@ export class GracefulDegradation {
                 const fallbackResult = await options.fallback();
                 return Result.ok(fallbackResult);
               } catch (fallbackError) {
-                return Result.err(new Error(`Service degraded and fallback failed: ${fallbackError}`));
+                return Result.err(
+                  new Error(`Service degraded and fallback failed: ${fallbackError}`),
+                );
               }
             }
             return Result.err(new Error(`Service degraded and no fallback available`));
@@ -294,7 +303,7 @@ export class GracefulDegradation {
       return Result.ok(result);
     } catch (error) {
       this.recordFailure();
-      
+
       // Try provided fallback
       if (options?.fallback) {
         try {
@@ -334,9 +343,7 @@ export class GracefulDegradation {
    * Get active degradation rules
    */
   getActiveRules(): DegradationRule[] {
-    return this.degradationRules.filter(rule => 
-      this.state.activeRules.includes(rule.name)
-    );
+    return this.degradationRules.filter((rule) => this.state.activeRules.includes(rule.name));
   }
 
   /**
@@ -350,7 +357,7 @@ export class GracefulDegradation {
    * Enable/disable rule
    */
   toggleRule(name: string, enabled: boolean): boolean {
-    const rule = this.degradationRules.find(r => r.name === name);
+    const rule = this.degradationRules.find((r) => r.name === name);
     if (rule) {
       rule.isEnabled = enabled;
       return true;
@@ -426,9 +433,12 @@ export class GracefulDegradation {
   /**
    * Run single health check with timeout
    */
-  private async runSingleHealthCheck(name: string, healthCheckFn: HealthCheckFn): Promise<HealthCheck> {
+  private async runSingleHealthCheck(
+    name: string,
+    healthCheckFn: HealthCheckFn,
+  ): Promise<HealthCheck> {
     const startTime = Date.now();
-    
+
     try {
       const timeoutMs = this.config.defaultTimeout ?? 5_000;
       const timeoutPromise = new Promise<never>((_, reject) => {
@@ -437,7 +447,7 @@ export class GracefulDegradation {
 
       const result = await Promise.race([
         healthCheckFn(),
-        timeoutPromise
+        timeoutPromise,
       ]);
 
       if (Result.isErr(result)) {
@@ -474,9 +484,9 @@ export class GracefulDegradation {
       return;
     }
 
-    const degradedCount = healthChecks.filter(hc => hc.status === "degraded").length;
-    const criticalCount = healthChecks.filter(hc => hc.status === "critical").length;
-    const downCount = healthChecks.filter(hc => hc.status === "down").length;
+    const degradedCount = healthChecks.filter((hc) => hc.status === "degraded").length;
+    const criticalCount = healthChecks.filter((hc) => hc.status === "critical").length;
+    const downCount = healthChecks.filter((hc) => hc.status === "down").length;
 
     // Determine overall health status
     if (downCount > 0 || criticalCount > healthChecks.length / 2) {
@@ -519,7 +529,8 @@ export class DegradationRules {
     return {
       name: "high_error_rate",
       condition: (healthChecks) => {
-        const failedChecks = healthChecks.filter(hc => hc.status === "down" || hc.status === "critical").length;
+        const failedChecks =
+          healthChecks.filter((hc) => hc.status === "down" || hc.status === "critical").length;
         return healthChecks.length > 0 && (failedChecks / healthChecks.length) > threshold;
       },
       strategy: "circuit-breaker",
@@ -536,7 +547,8 @@ export class DegradationRules {
     return {
       name: "high_latency",
       condition: (healthChecks) => {
-        const avgResponseTime = healthChecks.reduce((sum, hc) => sum + hc.responseTime, 0) / healthChecks.length;
+        const avgResponseTime = healthChecks.reduce((sum, hc) => sum + hc.responseTime, 0) /
+          healthChecks.length;
         return avgResponseTime > thresholdMs;
       },
       strategy: "rate-limit",
@@ -553,7 +565,7 @@ export class DegradationRules {
     return {
       name: "service_down",
       condition: (healthChecks) => {
-        return healthChecks.length > 0 && healthChecks.every(hc => hc.status === "down");
+        return healthChecks.length > 0 && healthChecks.every((hc) => hc.status === "down");
       },
       strategy: "fallback",
       isEnabled: true,
@@ -569,9 +581,8 @@ export class DegradationRules {
     return {
       name: "partial_degradation",
       condition: (healthChecks) => {
-        const degradedChecks = healthChecks.filter(hc => 
-          hc.status === "degraded" || hc.status === "critical"
-        ).length;
+        const degradedChecks =
+          healthChecks.filter((hc) => hc.status === "degraded" || hc.status === "critical").length;
         return healthChecks.length > 0 && (degradedChecks / healthChecks.length) > threshold;
       },
       strategy: "feature-toggle",

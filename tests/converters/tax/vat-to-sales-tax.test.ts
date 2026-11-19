@@ -1,5 +1,8 @@
 import { assertEquals, assertExists } from "@std/assert";
-import { VatToSalesTaxConverter, type EUVAT, type USASalesTax } from "../../../src/converters/tax/vat-to-sales-tax.ts";
+import {
+  type EUVAT,
+  VatToSalesTaxConverter,
+} from "../../../src/converters/tax/vat-to-sales-tax.ts";
 import { Result } from "../../../src/shared/types/result.ts";
 
 Deno.test("VatToSalesTaxConverter", async (t) => {
@@ -15,7 +18,7 @@ Deno.test("VatToSalesTaxConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const tax = result.value;
@@ -37,7 +40,7 @@ Deno.test("VatToSalesTaxConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const tax = result.value;
@@ -56,7 +59,7 @@ Deno.test("VatToSalesTaxConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const tax = result.value;
@@ -74,7 +77,7 @@ Deno.test("VatToSalesTaxConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const tax = result.value;
@@ -91,7 +94,7 @@ Deno.test("VatToSalesTaxConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const tax = result.value;
@@ -111,7 +114,7 @@ Deno.test("VatToSalesTaxConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const tax = result.value;
@@ -129,13 +132,13 @@ Deno.test("VatToSalesTaxConverter", async (t) => {
     };
 
     const result = await converter.convert(invalidInput as any);
-    
+
     assertEquals(Result.isErr(result), true);
   });
 
   await t.step("should calculate with tax convenience method", () => {
     const calculation = converter.calculateWithTax(100, "CA");
-    
+
     assertEquals(calculation.subtotal, 100);
     assertEquals(Math.round(calculation.tax * 100) / 100, 8.68);
     assertEquals(Math.round(calculation.total * 100) / 100, 108.68);
@@ -143,7 +146,7 @@ Deno.test("VatToSalesTaxConverter", async (t) => {
 
   await t.step("should get all state tax rates", () => {
     const rates = converter.getAllStateTaxRates();
-    
+
     assertExists(rates.TX);
     assertExists(rates.CA);
     assertExists(rates.NY);
@@ -161,7 +164,7 @@ Deno.test("VatToSalesTaxConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const tax = result.value;
@@ -179,7 +182,7 @@ Deno.test("VatToSalesTaxConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const tax = result.value;
@@ -192,7 +195,7 @@ Deno.test("VatToSalesTaxConverter", async (t) => {
 
   await t.step("should return metadata", () => {
     const metadata = converter.getMetadata();
-    
+
     assertEquals(metadata.name, "VAT to Sales Tax Converter");
     assertEquals(metadata.inputType, "EUVAT");
     assertEquals(metadata.outputType, "USASalesTax");

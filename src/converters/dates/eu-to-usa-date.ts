@@ -1,8 +1,8 @@
 import {
+  ConversionError,
   Converter,
   ConverterConfig,
   ConverterMetadata,
-  ConversionError,
   ErrorCode,
   Result,
 } from "../../shared/types/index.ts";
@@ -57,7 +57,7 @@ export class EuToUsaDateConverter implements Converter<EUDate, USADate> {
 
       // Detect separator
       const separator = input.separator || this.detectSeparator(input.date);
-      
+
       // Parse date components
       const parts = input.date.split(separator);
       if (parts.length !== 3) {
@@ -84,7 +84,9 @@ export class EuToUsaDateConverter implements Converter<EUDate, USADate> {
       const isValid = this.isValidDate(day, month, year);
 
       // Format as USA date (MM/DD/YYYY)
-      const usaDate = `${month.toString().padStart(2, "0")}/${day.toString().padStart(2, "0")}/${year}`;
+      const usaDate = `${month.toString().padStart(2, "0")}/${
+        day.toString().padStart(2, "0")
+      }/${year}`;
 
       const result: USADate = {
         date: usaDate,
@@ -181,7 +183,7 @@ export class EuToUsaDateConverter implements Converter<EUDate, USADate> {
    */
   private isValidDate(day: number, month: number, year: number): boolean {
     const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    
+
     // Check for leap year
     if (this.isLeapYear(year)) {
       daysInMonth[1] = 29;
@@ -207,7 +209,7 @@ export class EuToUsaDateConverter implements Converter<EUDate, USADate> {
   parseEuDate(dateStr: string): { day: number; month: number; year: number } | null {
     const separator = this.detectSeparator(dateStr);
     const parts = dateStr.split(separator);
-    
+
     if (parts.length !== 3) {
       return null;
     }

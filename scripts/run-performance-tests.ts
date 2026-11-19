@@ -73,13 +73,13 @@ async function runCommand(
     }
   } catch (error) {
     const duration = Date.now() - startTime;
-    console.log(`❌ ${name} error in ${duration}ms: ${error.message}`);
+    console.log(`❌ ${name} error in ${duration}ms: ${error instanceof Error ? error.message : String(error)}`);
     return {
       name,
       success: false,
       duration,
       output: "",
-      error: error.message,
+      error: error instanceof Error ? error.message : String(error),
     };
   }
 }
@@ -138,7 +138,7 @@ async function runLoadTests(baseUrl: string): Promise<TestResult> {
       success: false,
       duration: 0,
       output: "",
-      error: `Service not available at ${baseUrl}: ${error.message}`,
+      error: `Service not available at ${baseUrl}: ${error instanceof Error ? error.message : String(error)}`,
     };
   }
   
@@ -311,7 +311,7 @@ Examples:
     }
     
   } catch (error) {
-    console.error("❌ Performance test runner failed:", error.message);
+    console.error("❌ Performance test runner failed:", error instanceof Error ? error.message : String(error));
     Deno.exit(1);
   }
 }

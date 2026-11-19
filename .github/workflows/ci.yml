@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 env:
-  DENO_VERSION: "2.0.x"
+  DENO_VERSION: "2.9.x"
 
 jobs:
   quality:
@@ -30,11 +30,11 @@ jobs:
         run: deno lint
       
       - name: Type Check
-        run: deno check **/*.ts
+        run: deno task check
       
       - name: SATD Check
         run: |
-          if grep -r "TODO\|FIXME\|HACK\|XXX" --include="*.ts" --include="*.tsx" .; then
+          if grep -r "TODO\|FIXME\|HACK\|XXX" --include="*.ts" --include="*.tsx" --exclude-dir=node_modules --exclude-dir=coverage .; then
             echo "❌ SATD comments found! Build failed."
             exit 1
           else
@@ -65,14 +65,16 @@ jobs:
       
       - name: Check Coverage Threshold
         run: |
-          COVERAGE=$(deno coverage coverage | grep "All files" | awk '{print $3}' | sed 's/%//' || echo "0")
-          echo "Current coverage: ${COVERAGE}%"
-          
+          # Summary row: `| All files | <branch %> | <function %> | <line %> |`; gate on line %.
+          COVERAGE=$(deno coverage coverage | sed -e 's/\x1b\[[0-9;]*m//g' | grep "All files" | awk -F'|' '{gsub(/ /,"",$5); print $5}')
+          echo "Current line coverage: ${COVERAGE}%"
+
           # Week 1 threshold: 70%
           THRESHOLD=70
-          
-          if [ -z "$COVERAGE" ]; then
-            echo "⚠️ Could not determine coverage, continuing..."
+
+          if ! echo "$COVERAGE" | grep -Eq '^[0-9]+(\.[0-9]+)?$'; then
+            echo "❌ Could not parse coverage from the All files row"
+            exit 1
           elif (( $(echo "$COVERAGE < $THRESHOLD" | bc -l) )); then
             echo "❌ Coverage ${COVERAGE}% is below ${THRESHOLD}%"
             exit 1

@@ -10,7 +10,7 @@ interface TestPayload {
 Deno.test("DeadLetterQueue", async (t) => {
   await t.step("should add and retrieve entries", async () => {
     const dlq = new DeadLetterQueue<TestPayload>("test-dlq");
-    
+
     const entry = {
       payload: { message: "test", value: 42 },
       error: new Error("Processing failed"),
@@ -21,11 +21,11 @@ Deno.test("DeadLetterQueue", async (t) => {
 
     const addResult = await dlq.add(entry);
     assertEquals(Result.isOk(addResult), true);
-    
+
     if (Result.isOk(addResult)) {
       const getResult = await dlq.get(addResult.value);
       assertEquals(Result.isOk(getResult), true);
-      
+
       if (Result.isOk(getResult) && getResult.value) {
         assertEquals(getResult.value.payload.message, "test");
         assertEquals(getResult.value.payload.value, 42);
@@ -38,7 +38,7 @@ Deno.test("DeadLetterQueue", async (t) => {
 
   await t.step("should identify retryable entries", async () => {
     const dlq = new DeadLetterQueue<TestPayload>("retryable-test");
-    
+
     // Add retryable entry
     await dlq.add({
       payload: { message: "retryable", value: 1 },
@@ -69,7 +69,7 @@ Deno.test("DeadLetterQueue", async (t) => {
 
     const retryableResult = await dlq.getRetryableEntries();
     assertEquals(Result.isOk(retryableResult), true);
-    
+
     if (Result.isOk(retryableResult)) {
       assertEquals(retryableResult.value.length, 1);
       assertEquals(retryableResult.value[0].payload.message, "retryable");
@@ -80,7 +80,7 @@ Deno.test("DeadLetterQueue", async (t) => {
     const dlq = new DeadLetterQueue<TestPayload>("process-test", {
       batchSize: 2,
     });
-    
+
     // Add processable entries
     await dlq.add({
       payload: { message: "success", value: 1 },
@@ -107,7 +107,7 @@ Deno.test("DeadLetterQueue", async (t) => {
     });
 
     assertEquals(Result.isOk(processResult), true);
-    
+
     if (Result.isOk(processResult)) {
       const result = processResult.value;
       assertEquals(result.processed, 2);
@@ -119,7 +119,7 @@ Deno.test("DeadLetterQueue", async (t) => {
 
   await t.step("should handle entry removal", async () => {
     const dlq = new DeadLetterQueue<TestPayload>("remove-test");
-    
+
     const addResult = await dlq.add({
       payload: { message: "removable", value: 99 },
       error: new Error("To be removed"),
@@ -129,7 +129,7 @@ Deno.test("DeadLetterQueue", async (t) => {
     });
 
     assertEquals(Result.isOk(addResult), true);
-    
+
     if (Result.isOk(addResult)) {
       const removeResult = await dlq.remove(addResult.value);
       assertEquals(Result.isOk(removeResult), true);
@@ -145,7 +145,7 @@ Deno.test("DeadLetterQueue", async (t) => {
     const dlq = new DeadLetterQueue<TestPayload>("stats-test", {
       ttl: 1000, // 1 second for testing expiration
     });
-    
+
     // Add various entries
     await dlq.add({
       payload: { message: "queue1", value: 1 },
@@ -165,7 +165,7 @@ Deno.test("DeadLetterQueue", async (t) => {
 
     const statsResult = await dlq.getStats();
     assertEquals(Result.isOk(statsResult), true);
-    
+
     if (Result.isOk(statsResult)) {
       const stats = statsResult.value;
       assertEquals(stats.totalEntries, 2);
@@ -181,7 +181,7 @@ Deno.test("DeadLetterQueue", async (t) => {
     const dlq = new DeadLetterQueue<TestPayload>("expiry-test", {
       ttl: 50, // 50ms for quick expiration
     });
-    
+
     await dlq.add({
       payload: { message: "expires", value: 1 },
       error: new Error("Will expire"),
@@ -191,18 +191,18 @@ Deno.test("DeadLetterQueue", async (t) => {
     });
 
     // Wait for expiration
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 100));
 
     const clearedResult = await dlq.clearExpired();
     assertEquals(Result.isOk(clearedResult), true);
-    
+
     if (Result.isOk(clearedResult)) {
       assertEquals(clearedResult.value, 1);
     }
 
     const statsResult = await dlq.getStats();
     assertEquals(Result.isOk(statsResult), true);
-    
+
     if (Result.isOk(statsResult)) {
       assertEquals(statsResult.value.totalEntries, 0);
     }
@@ -210,7 +210,7 @@ Deno.test("DeadLetterQueue", async (t) => {
 
   await t.step("should list entries with filters", async () => {
     const dlq = new DeadLetterQueue<TestPayload>("filter-test");
-    
+
     await dlq.add({
       payload: { message: "filter-test-1", value: 1 },
       error: new Error("Error 1"),
@@ -230,7 +230,7 @@ Deno.test("DeadLetterQueue", async (t) => {
     // Filter by queue
     const queueFilterResult = await dlq.listEntries({ queue: "queue-a" });
     assertEquals(Result.isOk(queueFilterResult), true);
-    
+
     if (Result.isOk(queueFilterResult)) {
       assertEquals(queueFilterResult.value.length, 1);
       assertEquals(queueFilterResult.value[0].originalQueue, "queue-a");
@@ -239,16 +239,19 @@ Deno.test("DeadLetterQueue", async (t) => {
     // Filter by retryable
     const retryableFilterResult = await dlq.listEntries({ retryable: true });
     assertEquals(Result.isOk(retryableFilterResult), true);
-    
+
     if (Result.isOk(retryableFilterResult)) {
       assertEquals(retryableFilterResult.value.length, 1);
-      assertEquals(retryableFilterResult.value[0].attemptCount < retryableFilterResult.value[0].maxAttempts, true);
+      assertEquals(
+        retryableFilterResult.value[0].attemptCount < retryableFilterResult.value[0].maxAttempts,
+        true,
+      );
     }
   });
 
   await t.step("should clear all entries", async () => {
     const dlq = new DeadLetterQueue<TestPayload>("clear-test");
-    
+
     await dlq.add({
       payload: { message: "clear-1", value: 1 },
       error: new Error("Error 1"),
@@ -267,14 +270,14 @@ Deno.test("DeadLetterQueue", async (t) => {
 
     const clearResult = await dlq.clear();
     assertEquals(Result.isOk(clearResult), true);
-    
+
     if (Result.isOk(clearResult)) {
       assertEquals(clearResult.value, 2);
     }
 
     const statsResult = await dlq.getStats();
     assertEquals(Result.isOk(statsResult), true);
-    
+
     if (Result.isOk(statsResult)) {
       assertEquals(statsResult.value.totalEntries, 0);
     }
@@ -285,12 +288,12 @@ Deno.test("DeadLetterQueue", async (t) => {
       autoProcess: true,
       processInterval: 100, // 100ms for testing
     });
-    
+
     assertEquals(dlq.getName(), "auto-test");
-    
+
     // Stop auto-processing for clean shutdown
     dlq.stopAutoProcessing();
-    
+
     const closeResult = await dlq.close();
     assertEquals(Result.isOk(closeResult), true);
   });
@@ -299,13 +302,13 @@ Deno.test("DeadLetterQueue", async (t) => {
 Deno.test("DLQManager", async (t) => {
   await t.step("should create and manage multiple DLQs", async () => {
     const manager = new DLQManager();
-    
+
     const dlq1 = manager.getOrCreateDLQ<TestPayload>("dlq-1");
     const dlq2 = manager.getOrCreateDLQ<TestPayload>("dlq-2");
-    
+
     assertEquals(dlq1.getName(), "dlq-1");
     assertEquals(dlq2.getName(), "dlq-2");
-    
+
     const names = manager.getQueueNames();
     assertEquals(names.length, 2);
     assertEquals(names.includes("dlq-1"), true);
@@ -314,38 +317,38 @@ Deno.test("DLQManager", async (t) => {
 
   await t.step("should return existing DLQ when requested again", async () => {
     const manager = new DLQManager();
-    
+
     const dlq1 = manager.getOrCreateDLQ<TestPayload>("same-dlq");
     const dlq2 = manager.getOrCreateDLQ<TestPayload>("same-dlq");
-    
+
     assertEquals(dlq1, dlq2); // Should be same instance
   });
 
   await t.step("should get DLQ by name", async () => {
     const manager = new DLQManager();
-    
+
     manager.getOrCreateDLQ<TestPayload>("get-test");
-    
+
     const dlq = manager.getDLQ<TestPayload>("get-test");
     assertExists(dlq);
     assertEquals(dlq?.getName(), "get-test");
-    
+
     const nonExistent = manager.getDLQ<TestPayload>("non-existent");
     assertEquals(nonExistent, undefined);
   });
 
   await t.step("should remove DLQs", async () => {
     const manager = new DLQManager();
-    
+
     manager.getOrCreateDLQ<TestPayload>("removable-dlq");
     assertEquals(manager.getQueueNames().includes("removable-dlq"), true);
-    
+
     const removeResult = await manager.removeDLQ("removable-dlq");
     assertEquals(Result.isOk(removeResult), true);
     assertEquals(Result.isOk(removeResult) && removeResult.value, true);
-    
+
     assertEquals(manager.getQueueNames().includes("removable-dlq"), false);
-    
+
     // Try to remove non-existent
     const removeNonExistentResult = await manager.removeDLQ("non-existent");
     assertEquals(Result.isOk(removeNonExistentResult), true);
@@ -354,10 +357,10 @@ Deno.test("DLQManager", async (t) => {
 
   await t.step("should provide aggregated statistics", async () => {
     const manager = new DLQManager();
-    
+
     const dlq1 = manager.getOrCreateDLQ<TestPayload>("stats-dlq-1");
     const dlq2 = manager.getOrCreateDLQ<TestPayload>("stats-dlq-2");
-    
+
     // Add entries to both DLQs
     await dlq1.add({
       payload: { message: "stats-1", value: 1 },
@@ -377,7 +380,7 @@ Deno.test("DLQManager", async (t) => {
 
     const aggregatedStatsResult = await manager.getAggregatedStats();
     assertEquals(Result.isOk(aggregatedStatsResult), true);
-    
+
     if (Result.isOk(aggregatedStatsResult)) {
       const stats = aggregatedStatsResult.value;
       assertExists(stats["stats-dlq-1"]);
@@ -389,10 +392,10 @@ Deno.test("DLQManager", async (t) => {
 
   await t.step("should process all DLQs", async () => {
     const manager = new DLQManager();
-    
+
     const dlq1 = manager.getOrCreateDLQ<TestPayload>("process-all-1");
     const dlq2 = manager.getOrCreateDLQ<TestPayload>("process-all-2");
-    
+
     await dlq1.add({
       payload: { message: "process-all-1", value: 1 },
       error: new Error("Process all error 1"),
@@ -414,7 +417,7 @@ Deno.test("DLQManager", async (t) => {
     });
 
     assertEquals(Result.isOk(processAllResult), true);
-    
+
     if (Result.isOk(processAllResult)) {
       const results = processAllResult.value;
       assertExists(results["process-all-1"]);
@@ -428,15 +431,15 @@ Deno.test("DLQManager", async (t) => {
 
   await t.step("should close all DLQs", async () => {
     const manager = new DLQManager();
-    
+
     manager.getOrCreateDLQ<TestPayload>("close-all-1");
     manager.getOrCreateDLQ<TestPayload>("close-all-2");
-    
+
     assertEquals(manager.getQueueNames().length, 2);
-    
+
     const closeAllResult = await manager.closeAll();
     assertEquals(Result.isOk(closeAllResult), true);
-    
+
     assertEquals(manager.getQueueNames().length, 0);
   });
 });

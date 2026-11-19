@@ -1,9 +1,8 @@
 import { Router } from "https://deno.land/x/oak@v17.1.3/mod.ts";
-import { 
-  PipelineOrchestrator, 
+import {
   createDefaultPipeline,
   EUDataRecord,
-  PipelineConfig,
+  PipelineOrchestrator,
 } from "../pipeline/pipeline-orchestrator.ts";
 import { z } from "zod";
 
@@ -70,7 +69,7 @@ export function createPipelineRoutes(): Router {
   router.post("/api/pipeline/convert", async (ctx) => {
     try {
       const body = await ctx.request.body.json();
-      
+
       // Validate input
       const validationResult = EUDataRecordSchema.safeParse(body);
       if (!validationResult.success) {
@@ -90,7 +89,7 @@ export function createPipelineRoutes(): Router {
         ctx.response.status = 200;
         ctx.response.body = {
           success: true,
-          data: result.data,
+          data: result.value,
           timestamp: new Date().toISOString(),
         };
       } else {
@@ -115,7 +114,7 @@ export function createPipelineRoutes(): Router {
   router.post("/api/pipeline/batch", async (ctx) => {
     try {
       const body = await ctx.request.body.json();
-      
+
       // Validate input
       const validationResult = BatchRequestSchema.safeParse(body);
       if (!validationResult.success) {
@@ -130,31 +129,31 @@ export function createPipelineRoutes(): Router {
 
       const pipeline = getPipeline();
       const startTime = Date.now();
-      
+
       const results = [];
       const errors = [];
-      
+
       // Process records
       if (validationResult.data.options?.parallel !== false) {
         // Parallel processing (default)
         const promises = validationResult.data.records.map(async (record) => {
           const result = await pipeline.processRecord(record);
           if (result.success) {
-            results.push(result.data);
+            results.push(result.value);
           } else if (!validationResult.data.options?.continueOnError) {
             throw new Error(result.error);
           } else {
             errors.push({ id: record.id, error: result.error });
           }
         });
-        
+
         await Promise.all(promises);
       } else {
         // Sequential processing
         for (const record of validationResult.data.records) {
           const result = await pipeline.processRecord(record);
           if (result.success) {
-            results.push(result.data);
+            results.push(result.value);
           } else if (!validationResult.data.options?.continueOnError) {
             ctx.response.status = 422;
             ctx.response.body = {
@@ -196,10 +195,10 @@ export function createPipelineRoutes(): Router {
   });
 
   // Get pipeline metrics
-  router.get("/api/pipeline/metrics", (ctx) => {
+  router.get("/api/pipeline/metrics", async (ctx) => {
     try {
       const pipeline = getPipeline();
-      const metrics = pipeline.getMetrics();
+      const metrics = await pipeline.getMetrics();
 
       ctx.response.status = 200;
       ctx.response.body = {
@@ -295,11 +294,11 @@ export function createPipelineRoutes(): Router {
 async function handleSingleConversion(
   ctx: any,
   converterType: string,
-  exampleData: any
+  exampleData: any,
 ): Promise<void> {
   try {
     const body = await ctx.request.body.json().catch(() => exampleData);
-    
+
     const pipeline = getPipeline();
     const record: EUDataRecord = {
       id: `single-${Date.now()}`,
@@ -340,28 +339,28 @@ async function handleSingleConversion(
       let convertedData: any;
       switch (converterType) {
         case "currency":
-          convertedData = result.data.currency;
+          convertedData = result.value.currency;
           break;
         case "units":
-          convertedData = result.data.measurements?.[0];
+          convertedData = result.value.measurements?.[0];
           break;
         case "dates":
-          convertedData = { date: result.data.dates?.[0] };
+          convertedData = { date: result.value.dates?.[0] };
           break;
         case "numbers":
-          convertedData = { number: result.data.numbers?.[0] };
+          convertedData = { number: result.value.numbers?.[0] };
           break;
         case "address":
-          convertedData = result.data.address;
+          convertedData = result.value.address;
           break;
         case "phone":
-          convertedData = { formatted: result.data.phone };
+          convertedData = { formatted: result.value.phone };
           break;
         case "tax":
-          convertedData = result.data.salesTax;
+          convertedData = result.value.salesTax;
           break;
         case "privacy":
-          convertedData = result.data.privacy;
+          convertedData = result.value.privacy;
           break;
       }
 

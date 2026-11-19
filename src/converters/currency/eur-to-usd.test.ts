@@ -13,7 +13,7 @@ Deno.test("EurToUsdConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(result.success, true);
     if (result.success) {
       assertEquals(result.value.currency, "USD");
@@ -32,7 +32,7 @@ Deno.test("EurToUsdConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(result.success, true);
     if (result.success) {
       assertEquals(result.value.amount, 0);
@@ -47,7 +47,7 @@ Deno.test("EurToUsdConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(result.success, true);
     if (result.success) {
       assertEquals(result.value.amount < 0, true);
@@ -62,10 +62,10 @@ Deno.test("EurToUsdConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(result.success, true);
     if (result.success) {
-      const decimalPlaces = result.value.amount.toString().split('.')[1]?.length || 0;
+      const decimalPlaces = result.value.amount.toString().split(".")[1]?.length || 0;
       assertEquals(decimalPlaces <= 4, true);
       assertEquals(result.value.precision, 4);
     }
@@ -96,7 +96,7 @@ Deno.test("EurToUsdConverter", async (t) => {
       amount: "invalid",
       currency: "EUR",
     } as any);
-    
+
     assertEquals(result.success, false);
     if (!result.success) {
       assertEquals(result.error.code, "INVALID_INPUT");
@@ -141,7 +141,7 @@ Deno.test("EurToUsdConverter", async (t) => {
       // Timestamps should be different
       assertEquals(
         result1.value.timestamp.getTime() !== result2.value.timestamp.getTime(),
-        true
+        true,
       );
     }
   });
@@ -152,16 +152,16 @@ Deno.test("EurToUsdConverter", async (t) => {
       currency: "EUR",
     } as EURAmount;
 
-    const result = await converter.convert(partialInput, { 
-      skipValidation: true 
+    const result = await converter.convert(partialInput, {
+      skipValidation: true,
     });
-    
+
     assertEquals(result.success, true);
   });
 
   await t.step("should provide correct metadata", () => {
     const metadata = converter.getMetadata();
-    
+
     assertEquals(metadata.name, "EUR to USD Converter");
     assertEquals(metadata.inputType, "EURAmount");
     assertEquals(metadata.outputType, "USDAmount");
@@ -176,7 +176,7 @@ Deno.test("EurToUsdConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(result.success, true);
     if (result.success) {
       assertEquals(result.value.amount > 1_000_000_000, true);
@@ -191,7 +191,7 @@ Deno.test("EurToUsdConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(result.success, true);
     if (result.success) {
       assertEquals(result.value.amount > 0, true);

@@ -1,8 +1,8 @@
 import {
+  ConversionError,
   Converter,
   ConverterConfig,
   ConverterMetadata,
-  ConversionError,
   ErrorCode,
   Result,
 } from "../../shared/types/index.ts";
@@ -170,7 +170,7 @@ export class EuToUsaAddressConverter implements Converter<EUAddress, USAAddress>
   private extractStreetName(address: EUAddress): string {
     // Remove house number if present in street
     let street = address.street;
-    
+
     if (!address.houseNumber) {
       // Remove trailing or leading numbers
       street = street.replace(/^\d+[a-zA-Z]?\s*/, "").replace(/\s*\d+[a-zA-Z]?$/, "");
@@ -254,7 +254,7 @@ export class EuToUsaAddressConverter implements Converter<EUAddress, USAAddress>
     } else {
       line1 = components.streetName;
     }
-    
+
     if (components.apartment) {
       line1 += `, Apt ${components.apartment}`;
     }
@@ -272,7 +272,7 @@ export class EuToUsaAddressConverter implements Converter<EUAddress, USAAddress>
   parseEUAddress(addressString: string): EUAddress | null {
     // Simple parser for common EU address formats
     const lines = addressString.split(/[\n,]/);
-    
+
     if (lines.length < 2) {
       return null;
     }

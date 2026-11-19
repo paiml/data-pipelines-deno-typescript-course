@@ -209,6 +209,7 @@ cargo install ruchy           # Install from crates.io
 ```
 
 **Demo Features:**
+
 - 🔄 **Bi-directional Integration**: Deno TypeScript invokes Ruchy language
 - ⚡ **Performance Comparison**: Fibonacci benchmarks between languages
 - 🧪 **Code Examples**: Currency conversion, pattern matching, functional programming

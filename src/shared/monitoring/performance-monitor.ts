@@ -65,11 +65,13 @@ export interface PerformanceSnapshot {
  */
 export class PerformanceMonitor {
   private metrics: MetricsCollector;
-  private config: Required<PerformanceConfig>;
+  private config: Required<Omit<PerformanceConfig, "alertThresholds">> & {
+    alertThresholds: Required<NonNullable<PerformanceConfig["alertThresholds"]>>;
+  };
   private alerts = new Map<string, PerformanceAlert>();
   private snapshots: PerformanceSnapshot[] = [];
   private isMonitoring = false;
-  private monitoringInterval?: number;
+  private monitoringInterval?: ReturnType<typeof setInterval>;
 
   constructor(metricsCollector?: MetricsCollector, config: PerformanceConfig = {}) {
     this.metrics = metricsCollector ?? new MetricsCollector();
@@ -143,7 +145,7 @@ export class PerformanceMonitor {
     if (!this.config.enabled) return;
 
     this.metrics.incrementCounter("http_requests_total", 1, labels);
-    
+
     // Store start time for duration calculation
     const startTime = Date.now();
     (globalThis as any).__requestTimes = (globalThis as any).__requestTimes || new Map();
@@ -156,7 +158,7 @@ export class PerformanceMonitor {
   recordRequestEnd(
     requestId: string,
     statusCode: number,
-    labels?: Record<string, string>
+    labels?: Record<string, string>,
   ): void {
     if (!this.config.enabled) return;
 
@@ -195,7 +197,7 @@ export class PerformanceMonitor {
     duration: number,
     success: boolean,
     inputSize?: number,
-    labels?: Record<string, string>
+    labels?: Record<string, string>,
   ): void {
     if (!this.config.enabled) return;
 
@@ -223,7 +225,7 @@ export class PerformanceMonitor {
     operation: "hit" | "miss" | "set" | "delete",
     cacheName: string,
     duration?: number,
-    labels?: Record<string, string>
+    labels?: Record<string, string>,
   ): void {
     if (!this.config.enabled) return;
 
@@ -236,7 +238,10 @@ export class PerformanceMonitor {
     }
 
     if (operation === "hit" || operation === "miss") {
-      this.metrics.incrementCounter(`cache_${operation}s_total`, 1, { cache: cacheName, ...labels });
+      this.metrics.incrementCounter(`cache_${operation}s_total`, 1, {
+        cache: cacheName,
+        ...labels,
+      });
     }
   }
 
@@ -266,7 +271,7 @@ export class PerformanceMonitor {
     const start = startTime ?? (now - 3600_000); // Last hour
     const end = endTime ?? now;
 
-    return this.snapshots.filter(snapshot => 
+    return this.snapshots.filter((snapshot) =>
       snapshot.timestamp >= start && snapshot.timestamp <= end
     );
   }
@@ -275,7 +280,7 @@ export class PerformanceMonitor {
    * Get active alerts
    */
   getActiveAlerts(): PerformanceAlert[] {
-    return Array.from(this.alerts.values()).filter(alert => !alert.resolved);
+    return Array.from(this.alerts.values()).filter((alert) => !alert.resolved);
   }
 
   /**
@@ -308,7 +313,7 @@ export class PerformanceMonitor {
   getPerformanceSummary(timeWindowMs: number = 300_000): any {
     const now = Date.now();
     const windowStart = now - timeWindowMs;
-    const windowSnapshots = this.snapshots.filter(s => s.timestamp >= windowStart);
+    const windowSnapshots = this.snapshots.filter((s) => s.timestamp >= windowStart);
 
     if (windowSnapshots.length === 0) {
       return null;
@@ -318,25 +323,32 @@ export class PerformanceMonitor {
       timeWindow: timeWindowMs,
       snapshots: windowSnapshots.length,
       latency: {
-        p99: Math.max(...windowSnapshots.map(s => s.latency.p99)),
-        p95: Math.max(...windowSnapshots.map(s => s.latency.p95)),
+        p99: Math.max(...windowSnapshots.map((s) => s.latency.p99)),
+        p95: Math.max(...windowSnapshots.map((s) => s.latency.p95)),
         avg: windowSnapshots.reduce((sum, s) => sum + s.latency.avg, 0) / windowSnapshots.length,
       },
       throughput: {
-        requestsPerSecond: windowSnapshots.reduce((sum, s) => sum + s.throughput.requestsPerSecond, 0) / windowSnapshots.length,
-        recordsPerSecond: windowSnapshots.reduce((sum, s) => sum + s.throughput.recordsPerSecond, 0) / windowSnapshots.length,
+        requestsPerSecond:
+          windowSnapshots.reduce((sum, s) => sum + s.throughput.requestsPerSecond, 0) /
+          windowSnapshots.length,
+        recordsPerSecond:
+          windowSnapshots.reduce((sum, s) => sum + s.throughput.recordsPerSecond, 0) /
+          windowSnapshots.length,
       },
       errors: {
         totalCount: windowSnapshots.reduce((sum, s) => sum + s.errors.count, 0),
-        avgRate: windowSnapshots.reduce((sum, s) => sum + s.errors.rate, 0) / windowSnapshots.length,
-        maxRate: Math.max(...windowSnapshots.map(s => s.errors.rate)),
+        avgRate: windowSnapshots.reduce((sum, s) => sum + s.errors.rate, 0) /
+          windowSnapshots.length,
+        maxRate: Math.max(...windowSnapshots.map((s) => s.errors.rate)),
       },
       memory: {
-        maxUsage: Math.max(...windowSnapshots.map(s => s.memory.usage)),
-        avgUsage: windowSnapshots.reduce((sum, s) => sum + s.memory.usage, 0) / windowSnapshots.length,
+        maxUsage: Math.max(...windowSnapshots.map((s) => s.memory.usage)),
+        avgUsage: windowSnapshots.reduce((sum, s) => sum + s.memory.usage, 0) /
+          windowSnapshots.length,
       },
       cache: {
-        avgHitRate: windowSnapshots.reduce((sum, s) => sum + s.cache.hitRate, 0) / windowSnapshots.length,
+        avgHitRate: windowSnapshots.reduce((sum, s) => sum + s.cache.hitRate, 0) /
+          windowSnapshots.length,
       },
       alerts: {
         total: this.alerts.size,
@@ -425,7 +437,7 @@ export class PerformanceMonitor {
   private collectPerformanceSnapshot(): void {
     try {
       const now = Date.now();
-      
+
       // Get latency metrics
       const latencyMetric = this.metrics.getMetric("http_request_duration_ms");
       const latency = {
@@ -437,8 +449,8 @@ export class PerformanceMonitor {
 
       if (latencyMetric?.histogram) {
         // Calculate percentiles from histogram
-        latency.avg = latencyMetric.histogram.count > 0 
-          ? latencyMetric.histogram.sum / latencyMetric.histogram.count 
+        latency.avg = latencyMetric.histogram.count > 0
+          ? latencyMetric.histogram.sum / latencyMetric.histogram.count
           : 0;
         // Simplified percentile calculation
         latency.p99 = latency.avg * 2;
@@ -454,7 +466,7 @@ export class PerformanceMonitor {
       };
 
       if (requestsMetric?.points.length) {
-        const recentPoints = requestsMetric.points.filter(p => now - p.timestamp < 60_000);
+        const recentPoints = requestsMetric.points.filter((p) => now - p.timestamp < 60_000);
         throughput.requestsPerSecond = recentPoints.length / 60;
       }
 
@@ -482,7 +494,7 @@ export class PerformanceMonitor {
       // Get cache metrics (simplified)
       const cache = {
         hitRate: 0.85, // Mock value
-        size: 1000,    // Mock value
+        size: 1000, // Mock value
       };
 
       const snapshot: PerformanceSnapshot = {
@@ -520,7 +532,7 @@ export class PerformanceMonitor {
         "critical",
         `P99 latency (${snapshot.latency.p99}ms) exceeds threshold (${this.config.alertThresholds.latencyP99}ms)`,
         snapshot.latency.p99,
-        this.config.alertThresholds.latencyP99
+        this.config.alertThresholds.latencyP99,
       );
     }
 
@@ -529,9 +541,11 @@ export class PerformanceMonitor {
       this.createAlert(
         "error_rate",
         "warning",
-        `Error rate (${(snapshot.errors.rate * 100).toFixed(2)}%) exceeds threshold (${(this.config.alertThresholds.errorRate * 100).toFixed(2)}%)`,
+        `Error rate (${(snapshot.errors.rate * 100).toFixed(2)}%) exceeds threshold (${
+          (this.config.alertThresholds.errorRate * 100).toFixed(2)
+        }%)`,
         snapshot.errors.rate,
-        this.config.alertThresholds.errorRate
+        this.config.alertThresholds.errorRate,
       );
     }
 
@@ -540,9 +554,11 @@ export class PerformanceMonitor {
       this.createAlert(
         "memory",
         "warning",
-        `Memory usage (${(snapshot.memory.usage * 100).toFixed(2)}%) exceeds threshold (${(this.config.alertThresholds.memoryUsage * 100).toFixed(2)}%)`,
+        `Memory usage (${(snapshot.memory.usage * 100).toFixed(2)}%) exceeds threshold (${
+          (this.config.alertThresholds.memoryUsage * 100).toFixed(2)
+        }%)`,
         snapshot.memory.usage,
-        this.config.alertThresholds.memoryUsage
+        this.config.alertThresholds.memoryUsage,
       );
     }
   }
@@ -555,13 +571,13 @@ export class PerformanceMonitor {
     severity: PerformanceAlert["severity"],
     message: string,
     value: number,
-    threshold: number
+    threshold: number,
   ): void {
     const alertId = `${type}_${Date.now()}`;
-    
+
     // Check if similar alert already exists
     const existingAlert = Array.from(this.alerts.values()).find(
-      alert => alert.type === type && !alert.resolved
+      (alert) => alert.type === type && !alert.resolved,
     );
 
     if (existingAlert) {
@@ -593,7 +609,7 @@ export class PerformanceMonitor {
     const cutoff = now - this.config.retentionPeriod;
 
     // Clean up old snapshots
-    this.snapshots = this.snapshots.filter(snapshot => snapshot.timestamp > cutoff);
+    this.snapshots = this.snapshots.filter((snapshot) => snapshot.timestamp > cutoff);
 
     // Clean up resolved alerts older than 1 hour
     for (const [id, alert] of this.alerts.entries()) {

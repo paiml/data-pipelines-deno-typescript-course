@@ -1,11 +1,14 @@
 import { assertEquals, assertExists } from "@std/assert";
-import { CircuitBreaker, CircuitBreakerRegistry } from "../../../src/shared/resilience/circuit-breaker.ts";
+import {
+  CircuitBreaker,
+  CircuitBreakerRegistry,
+} from "../../../src/shared/resilience/circuit-breaker.ts";
 import { Result } from "../../../src/shared/types/result.ts";
 
 Deno.test("CircuitBreaker", async (t) => {
   await t.step("should start in closed state", async () => {
     const breaker = new CircuitBreaker("test-breaker");
-    
+
     const metrics = breaker.getMetrics();
     assertEquals(metrics.state, "CLOSED");
     assertEquals(metrics.failureCount, 0);
@@ -15,7 +18,7 @@ Deno.test("CircuitBreaker", async (t) => {
 
   await t.step("should execute successful functions", async () => {
     const breaker = new CircuitBreaker("success-test");
-    
+
     const result = await breaker.execute(async () => {
       return "success";
     });
@@ -71,7 +74,7 @@ Deno.test("CircuitBreaker", async (t) => {
       async () => {
         throw new Error("Should not execute");
       },
-      () => Promise.resolve("fallback-result")
+      () => Promise.resolve("fallback-result"),
     );
 
     assertEquals(Result.isOk(result), true);
@@ -95,7 +98,7 @@ Deno.test("CircuitBreaker", async (t) => {
     assertEquals(breaker.getMetrics().state, "OPEN");
 
     // Wait for timeout
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 100));
 
     // Next execution should transition to half-open and stay there (need 2 successes to close)
     const result1 = await breaker.execute(async () => {
@@ -192,7 +195,7 @@ Deno.test("CircuitBreaker", async (t) => {
     assertEquals(breaker.getMetrics().state, "OPEN");
 
     // Wait for timeout
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 100));
 
     // First success in half-open
     breaker.forceState("HALF_OPEN");
@@ -241,9 +244,9 @@ Deno.test("CircuitBreakerRegistry", async (t) => {
 
   await t.step("should get breaker by name", async () => {
     const registry = new CircuitBreakerRegistry();
-    
+
     registry.getOrCreate("test-breaker");
-    
+
     const breaker = registry.get("test-breaker");
     assertExists(breaker);
     assertEquals(breaker.getName(), "test-breaker");
@@ -254,7 +257,7 @@ Deno.test("CircuitBreakerRegistry", async (t) => {
 
   await t.step("should remove breakers", async () => {
     const registry = new CircuitBreakerRegistry();
-    
+
     registry.getOrCreate("removable");
     assertEquals(registry.getNames().includes("removable"), true);
 
@@ -268,7 +271,7 @@ Deno.test("CircuitBreakerRegistry", async (t) => {
 
   await t.step("should get all metrics", async () => {
     const registry = new CircuitBreakerRegistry();
-    
+
     const breaker1 = registry.getOrCreate("metrics-1");
     const breaker2 = registry.getOrCreate("metrics-2");
 
@@ -287,7 +290,7 @@ Deno.test("CircuitBreakerRegistry", async (t) => {
 
   await t.step("should reset all breakers", async () => {
     const registry = new CircuitBreakerRegistry();
-    
+
     const breaker1 = registry.getOrCreate("reset-1");
     const breaker2 = registry.getOrCreate("reset-2");
 
@@ -308,7 +311,7 @@ Deno.test("CircuitBreakerRegistry", async (t) => {
 
   await t.step("should get breakers by state", async () => {
     const registry = new CircuitBreakerRegistry();
-    
+
     const closedBreaker = registry.getOrCreate("closed", {
       failureThreshold: 5,
     });
@@ -334,7 +337,7 @@ Deno.test("CircuitBreakerRegistry", async (t) => {
 
   await t.step("should get health status", async () => {
     const registry = new CircuitBreakerRegistry();
-    
+
     const healthy1 = registry.getOrCreate("healthy-1");
     const healthy2 = registry.getOrCreate("healthy-2");
     const degraded = registry.getOrCreate("degraded", {

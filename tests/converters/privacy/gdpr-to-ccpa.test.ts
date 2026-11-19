@@ -1,5 +1,8 @@
 import { assertEquals, assertExists } from "@std/assert";
-import { GdprToCcpaConverter, type GDPRRequest, type CCPARequest } from "../../../src/converters/privacy/gdpr-to-ccpa.ts";
+import {
+  type GDPRRequest,
+  GdprToCcpaConverter,
+} from "../../../src/converters/privacy/gdpr-to-ccpa.ts";
 import { Result } from "../../../src/shared/types/result.ts";
 
 Deno.test("GdprToCcpaConverter", async (t) => {
@@ -20,7 +23,7 @@ Deno.test("GdprToCcpaConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const ccpa = result.value;
@@ -47,7 +50,7 @@ Deno.test("GdprToCcpaConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const ccpa = result.value;
@@ -74,7 +77,7 @@ Deno.test("GdprToCcpaConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const ccpa = result.value;
@@ -101,7 +104,7 @@ Deno.test("GdprToCcpaConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const ccpa = result.value;
@@ -128,7 +131,7 @@ Deno.test("GdprToCcpaConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const ccpa = result.value;
@@ -143,7 +146,7 @@ Deno.test("GdprToCcpaConverter", async (t) => {
     };
 
     const result = await converter.convert(invalidInput as any);
-    
+
     assertEquals(Result.isErr(result), true);
   });
 
@@ -185,11 +188,11 @@ Deno.test("GdprToCcpaConverter", async (t) => {
   await t.step("should get all supported request types", () => {
     const gdprTypes = converter.getAllGDPRRequestTypes();
     const ccpaTypes = converter.getAllCCPARequestTypes();
-    
+
     assertEquals(gdprTypes.length, 6);
     assertEquals(gdprTypes.includes("access"), true);
     assertEquals(gdprTypes.includes("erasure"), true);
-    
+
     assertEquals(ccpaTypes.length, 4);
     assertEquals(ccpaTypes.includes("know"), true);
     assertEquals(ccpaTypes.includes("delete"), true);
@@ -208,7 +211,7 @@ Deno.test("GdprToCcpaConverter", async (t) => {
       automatedDecisionMaking: false,
       rightToObject: false,
     };
-    
+
     assertEquals(converter.hasCrossBorderImplications(gdprRequest), true);
   });
 
@@ -232,7 +235,7 @@ Deno.test("GdprToCcpaConverter", async (t) => {
     };
 
     const result = await converter.convert(input);
-    
+
     assertEquals(Result.isOk(result), true);
     if (Result.isOk(result)) {
       const ccpa = result.value;
@@ -244,7 +247,7 @@ Deno.test("GdprToCcpaConverter", async (t) => {
 
   await t.step("should return metadata", () => {
     const metadata = converter.getMetadata();
-    
+
     assertEquals(metadata.name, "GDPR to CCPA Converter");
     assertEquals(metadata.inputType, "GDPRRequest");
     assertEquals(metadata.outputType, "CCPARequest");

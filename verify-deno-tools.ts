@@ -102,7 +102,7 @@ async function runCommand(cmd: string): Promise<{ success: boolean; output: stri
   } catch (error) {
     return {
       success: false,
-      output: error.message,
+      output: error instanceof Error ? error.message : String(error),
     };
   }
 }

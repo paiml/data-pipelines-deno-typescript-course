@@ -52,10 +52,10 @@ async function checkHealth(check: HealthCheck): Promise<boolean> {
       return false;
     }
   } catch (error) {
-    if (error.name === "AbortError") {
+    if (error instanceof Error && error.name === "AbortError") {
       console.log(`⏰ ${check.name}: Timeout after ${check.timeout}ms`);
     } else {
-      console.log(`❌ ${check.name}: ${error.message}`);
+      console.log(`❌ ${check.name}: ${error instanceof Error ? error.message : String(error)}`);
     }
     return false;
   }

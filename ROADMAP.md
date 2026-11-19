@@ -139,7 +139,7 @@ Building a production-grade data pipeline for EU to USA conversions using Deno, 
 
 - ✅ Streaming pipeline operational
 - ✅ 8 converters implemented (4 basic + 4 advanced)
-- ✅ 45+ comprehensive tests 
+- ✅ 45+ comprehensive tests
 - ✅ <30ms P99 conversion latency
 - ✅ Advanced EU → USA conversions
 

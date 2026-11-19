@@ -20,7 +20,7 @@ Deno.test("DataPipeline", async (t) => {
     ];
 
     const metrics = await pipeline.processFromArray(testRecords);
-    
+
     assertEquals(metrics.processed, 1);
     assertEquals(metrics.failed, 0);
     assertExists(metrics.avgLatency);
@@ -44,7 +44,7 @@ Deno.test("DataPipeline", async (t) => {
     ];
 
     const metrics = await pipeline.processFromArray(testRecords);
-    
+
     assertEquals(metrics.processed, 1);
     assertEquals(metrics.failed, 0);
   });
@@ -66,7 +66,7 @@ Deno.test("DataPipeline", async (t) => {
     ];
 
     const metrics = await pipeline.processFromArray(testRecords);
-    
+
     assertEquals(metrics.processed, 1);
     assertEquals(metrics.failed, 0);
   });
@@ -88,7 +88,7 @@ Deno.test("DataPipeline", async (t) => {
     ];
 
     const metrics = await pipeline.processFromArray(testRecords);
-    
+
     assertEquals(metrics.processed, 1);
     assertEquals(metrics.failed, 0);
   });
@@ -112,7 +112,7 @@ Deno.test("DataPipeline", async (t) => {
     ];
 
     const metrics = await pipeline.processFromArray(testRecords);
-    
+
     assertEquals(metrics.processed, 1);
     assertEquals(metrics.failed, 0);
   });
@@ -133,10 +133,10 @@ Deno.test("DataPipeline", async (t) => {
     ];
 
     const metrics = await pipeline.processFromArray(testRecords);
-    
+
     // Invalid records should be filtered at ingestion
     assertEquals(metrics.processed, 0);
-    
+
     const dlq = pipeline.getDeadLetterQueue();
     assertEquals(dlq.length > 0, true);
   });
@@ -154,12 +154,12 @@ Deno.test("DataPipeline", async (t) => {
     }));
 
     const metricsPromise = pipeline.processFromArray(testRecords);
-    
+
     // Check queue size during processing
-    await new Promise(resolve => setTimeout(resolve, 10));
+    await new Promise((resolve) => setTimeout(resolve, 10));
     const queueSize = pipeline.getQueueSize();
     assertEquals(queueSize >= 0, true);
-    
+
     const metrics = await metricsPromise;
     assertEquals(metrics.processed, 100);
   });
@@ -177,12 +177,12 @@ Deno.test("DataPipeline", async (t) => {
 
     // Start processing
     const processPromise = pipeline.processFromArray(testRecords);
-    
+
     // Stop after a short delay
     setTimeout(() => pipeline.stop(), 50);
-    
+
     const metrics = await processPromise;
-    
+
     // Should have processed some but not all records
     assertEquals(metrics.processed > 0, true);
     assertEquals(metrics.processed < 1000, true);
@@ -190,7 +190,7 @@ Deno.test("DataPipeline", async (t) => {
 
   await t.step("should reset pipeline state", () => {
     const pipeline = new DataPipeline();
-    
+
     // Add some entries to DLQ
     pipeline["deadLetterQueue"] = [
       {
@@ -202,12 +202,12 @@ Deno.test("DataPipeline", async (t) => {
         stage: "test",
       },
     ];
-    
+
     pipeline.reset();
-    
+
     assertEquals(pipeline.getDeadLetterQueue().length, 0);
     assertEquals(pipeline.getQueueSize(), 0);
-    
+
     const metrics = pipeline.getMetrics();
     assertEquals(metrics.processed, 0);
     assertEquals(metrics.failed, 0);
@@ -240,7 +240,7 @@ Deno.test("DataPipeline", async (t) => {
     });
 
     await ndjsonPipeline.processFromArray([testRecord]);
-    
+
     // All formats should process successfully
     assertEquals(true, true);
   });

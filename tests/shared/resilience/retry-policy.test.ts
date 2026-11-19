@@ -1,5 +1,9 @@
 import { assertEquals, assertExists } from "@std/assert";
-import { RetryPolicy, RetryPolicies, RetryPolicyRegistry } from "../../../src/shared/resilience/retry-policy.ts";
+import {
+  RetryPolicies,
+  RetryPolicy,
+  RetryPolicyRegistry,
+} from "../../../src/shared/resilience/retry-policy.ts";
 import { Result } from "../../../src/shared/types/result.ts";
 
 Deno.test("RetryPolicy", async (t) => {
@@ -48,7 +52,7 @@ Deno.test("RetryPolicy", async (t) => {
   await t.step("should use exponential backoff", async () => {
     const delays: number[] = [];
     let attemptCount = 0;
-    
+
     const policy = new RetryPolicy("exponential", {
       maxAttempts: 3,
       initialDelay: 100,
@@ -68,16 +72,16 @@ Deno.test("RetryPolicy", async (t) => {
       },
       (attempt) => {
         delays.push(attempt.delay);
-      }
+      },
     );
 
     const totalTime = Date.now() - startTime;
-    
+
     // First delay: 100ms, second delay: 200ms
     assertEquals(delays.length, 2);
     assertEquals(delays[0], 100);
     assertEquals(delays[1], 200);
-    
+
     // Total time should be at least 300ms (100 + 200)
     assertEquals(totalTime >= 300, true);
   });
@@ -85,7 +89,7 @@ Deno.test("RetryPolicy", async (t) => {
   await t.step("should use linear backoff", async () => {
     const delays: number[] = [];
     let attemptCount = 0;
-    
+
     const policy = new RetryPolicy("linear", {
       maxAttempts: 3,
       initialDelay: 50,
@@ -103,7 +107,7 @@ Deno.test("RetryPolicy", async (t) => {
       },
       (attempt) => {
         delays.push(attempt.delay);
-      }
+      },
     );
 
     // Linear: 50ms * 1, 50ms * 2
@@ -115,7 +119,7 @@ Deno.test("RetryPolicy", async (t) => {
   await t.step("should respect max delay", async () => {
     const delays: number[] = [];
     let attemptCount = 0;
-    
+
     const policy = new RetryPolicy("capped", {
       maxAttempts: 4,
       initialDelay: 100,
@@ -135,7 +139,7 @@ Deno.test("RetryPolicy", async (t) => {
       },
       (attempt) => {
         delays.push(attempt.delay);
-      }
+      },
     );
 
     // Exponential: 100, 200, 400 -> but capped at 150
@@ -183,7 +187,7 @@ Deno.test("RetryPolicy", async (t) => {
   await t.step("should use custom delay function", async () => {
     const delays: number[] = [];
     let attemptCount = 0;
-    
+
     const policy = new RetryPolicy("custom", {
       maxAttempts: 3,
       initialDelay: 100, // Will be ignored
@@ -204,12 +208,12 @@ Deno.test("RetryPolicy", async (t) => {
       },
       (attempt) => {
         delays.push(attempt.delay);
-      }
+      },
     );
 
     assertEquals(delays.length, 2);
-    assertEquals(delays[0], 25);  // attempt 1 * 25
-    assertEquals(delays[1], 50);  // attempt 2 * 25
+    assertEquals(delays[0], 25); // attempt 1 * 25
+    assertEquals(delays[1], 50); // attempt 2 * 25
   });
 
   await t.step("should track metrics", async () => {
@@ -220,7 +224,7 @@ Deno.test("RetryPolicy", async (t) => {
     });
 
     let firstAttempt = true;
-    
+
     // Successful retry - fails first, succeeds on second attempt
     await policy.execute(async () => {
       if (firstAttempt) {
@@ -236,10 +240,10 @@ Deno.test("RetryPolicy", async (t) => {
     });
 
     const metrics = policy.getMetrics();
-    
+
     assertEquals(metrics.totalAttempts, 2);
     assertEquals(metrics.successfulRetries, 1); // One successful retry (failed first, then succeeded)
-    assertEquals(metrics.failedRetries, 1);     // One completely failed execution
+    assertEquals(metrics.failedRetries, 1); // One completely failed execution
     assertEquals(metrics.averageAttempts > 1, true);
     assertExists(metrics.lastRetryTime);
   });
@@ -278,7 +282,7 @@ Deno.test("RetryPolicy", async (t) => {
     const policy = new RetryPolicy("config-test", config);
 
     assertEquals(policy.getName(), "config-test");
-    
+
     const retrievedConfig = policy.getConfig();
     assertEquals(retrievedConfig.maxAttempts, 5);
     assertEquals(retrievedConfig.initialDelay, 2000);
@@ -293,7 +297,7 @@ Deno.test("RetryPolicies", async (t) => {
   await t.step("should create quick policy", async () => {
     const policy = RetryPolicies.quick("test-quick");
     const config = policy.getConfig();
-    
+
     assertEquals(config.maxAttempts, 3);
     assertEquals(config.initialDelay, 100);
     assertEquals(config.maxDelay, 1000);
@@ -303,7 +307,7 @@ Deno.test("RetryPolicies", async (t) => {
   await t.step("should create standard policy", async () => {
     const policy = RetryPolicies.standard("test-standard");
     const config = policy.getConfig();
-    
+
     assertEquals(config.maxAttempts, 5);
     assertEquals(config.initialDelay, 1000);
     assertEquals(config.maxDelay, 30_000);
@@ -313,7 +317,7 @@ Deno.test("RetryPolicies", async (t) => {
   await t.step("should create aggressive policy", async () => {
     const policy = RetryPolicies.aggressive("test-aggressive");
     const config = policy.getConfig();
-    
+
     assertEquals(config.maxAttempts, 10);
     assertEquals(config.initialDelay, 500);
     assertEquals(config.maxDelay, 60_000);
@@ -323,11 +327,11 @@ Deno.test("RetryPolicies", async (t) => {
   await t.step("should create network policy", async () => {
     const policy = RetryPolicies.network("test-network");
     const config = policy.getConfig();
-    
+
     assertEquals(config.maxAttempts, 5);
     assertExists(config.retryableErrors);
     assertExists(config.nonRetryableErrors);
-    
+
     // Test that network errors are retryable
     let attemptCount = 0;
     const result = await policy.execute(async () => {
@@ -345,7 +349,7 @@ Deno.test("RetryPolicies", async (t) => {
   await t.step("should create database policy", async () => {
     const policy = RetryPolicies.database("test-db");
     const config = policy.getConfig();
-    
+
     assertEquals(config.maxAttempts, 7);
     assertExists(config.retryableErrors);
     assertExists(config.nonRetryableErrors);
@@ -356,21 +360,21 @@ Deno.test("RetryPolicyRegistry", async (t) => {
   await t.step("should register and retrieve policies", async () => {
     const registry = new RetryPolicyRegistry();
     const policy = new RetryPolicy("test-policy", { maxAttempts: 3 });
-    
+
     registry.register(policy);
-    
+
     const retrieved = registry.get("test-policy");
     assertEquals(retrieved?.getName(), "test-policy");
   });
 
   await t.step("should get or create policies", async () => {
     const registry = new RetryPolicyRegistry();
-    
+
     // Create new policy
     const policy1 = registry.getOrCreate("auto-created", { maxAttempts: 4 });
     assertEquals(policy1.getName(), "auto-created");
     assertEquals(policy1.getConfig().maxAttempts, 4);
-    
+
     // Get existing policy
     const policy2 = registry.getOrCreate("auto-created", { maxAttempts: 5 });
     assertEquals(policy2, policy1); // Should be same instance
@@ -379,11 +383,11 @@ Deno.test("RetryPolicyRegistry", async (t) => {
 
   await t.step("should manage multiple policies", async () => {
     const registry = new RetryPolicyRegistry();
-    
+
     registry.register(new RetryPolicy("policy1"));
     registry.register(new RetryPolicy("policy2"));
     registry.register(new RetryPolicy("policy3"));
-    
+
     const names = registry.getNames();
     assertEquals(names.length, 3);
     assertEquals(names.includes("policy1"), true);
@@ -394,32 +398,34 @@ Deno.test("RetryPolicyRegistry", async (t) => {
   await t.step("should remove policies", async () => {
     const registry = new RetryPolicyRegistry();
     registry.register(new RetryPolicy("removable"));
-    
+
     assertEquals(registry.get("removable")?.getName(), "removable");
-    
+
     const removed = registry.remove("removable");
     assertEquals(removed, true);
     assertEquals(registry.get("removable"), undefined);
-    
+
     const removedAgain = registry.remove("removable");
     assertEquals(removedAgain, false);
   });
 
   await t.step("should aggregate metrics", async () => {
     const registry = new RetryPolicyRegistry();
-    
+
     const policy1 = new RetryPolicy("metrics1", { maxAttempts: 2 });
     const policy2 = new RetryPolicy("metrics2", { maxAttempts: 2 });
-    
+
     registry.register(policy1);
     registry.register(policy2);
-    
+
     // Generate some metrics
     await policy1.execute(async () => "success");
-    await policy2.execute(async () => { throw new Error("fail"); });
-    
+    await policy2.execute(async () => {
+      throw new Error("fail");
+    });
+
     const allMetrics = registry.getAllMetrics();
-    
+
     assertExists(allMetrics.metrics1);
     assertExists(allMetrics.metrics2);
     assertEquals(allMetrics.metrics1.totalAttempts, 1);
@@ -429,31 +435,31 @@ Deno.test("RetryPolicyRegistry", async (t) => {
 
   await t.step("should reset all metrics", async () => {
     const registry = new RetryPolicyRegistry();
-    
+
     const policy = new RetryPolicy("reset-test");
     registry.register(policy);
-    
+
     await policy.execute(async () => "success");
-    
+
     let metrics = registry.getAllMetrics();
     assertEquals(metrics["reset-test"].totalAttempts, 1);
-    
+
     registry.resetAllMetrics();
-    
+
     metrics = registry.getAllMetrics();
     assertEquals(metrics["reset-test"].totalAttempts, 0);
   });
 
   await t.step("should clear all policies", async () => {
     const registry = new RetryPolicyRegistry();
-    
+
     registry.register(new RetryPolicy("clear1"));
     registry.register(new RetryPolicy("clear2"));
-    
+
     assertEquals(registry.getNames().length, 2);
-    
+
     registry.clear();
-    
+
     assertEquals(registry.getNames().length, 0);
     assertEquals(registry.get("clear1"), undefined);
     assertEquals(registry.get("clear2"), undefined);
