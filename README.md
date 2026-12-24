@@ -2,7 +2,7 @@
 
 [![Deno](https://img.shields.io/badge/Deno-2.0+-000000?logo=deno)](https://deno.land)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0+-3178C6?logo=typescript)](https://www.typescriptlang.org/)
-[![Coverage](https://img.shields.io/badge/Coverage-90%25+-brightgreen)
+![Coverage](https://img.shields.io/badge/Coverage-90%25+-brightgreen)
 [![SATD](https://img.shields.io/badge/SATD-0-success)](./docs/quality-gates.md)
 
 > Build production-grade data pipelines with Deno, TypeScript, and AI-assisted programming. Focus on real-world EU to USA data conversion scenarios with zero technical debt.
@@ -311,6 +311,7 @@ deployctl deploy --project=eu-usa-pipeline src/main.ts
 - [Course Specification](./docs/specifications/course-repository-data-pipelines-deno.md) - Complete course details
 - [API Reference](./docs/api/README.md) - Module documentation
 - [Quality Gates](./docs/quality-gates.md) - Quality standards
+- [AI Patterns](./docs/ai-patterns/README.md) - Effective AI usage
 
 ## 🤝 Contributing
 
