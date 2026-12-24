@@ -2,7 +2,7 @@
 
 [![Deno](https://img.shields.io/badge/Deno-2.0+-000000?logo=deno)](https://deno.land)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0+-3178C6?logo=typescript)](https://www.typescriptlang.org/)
-[![Coverage](https://img.shields.io/badge/Coverage-90%25+-brightgreen)](./coverage)
+![Coverage](https://img.shields.io/badge/Coverage-90%25+-brightgreen)
 [![SATD](https://img.shields.io/badge/SATD-0-success)](./docs/quality-gates.md)
 
 > Build production-grade data pipelines with Deno, TypeScript, and AI-assisted programming. Focus on real-world EU to USA data conversion scenarios with zero technical debt.
@@ -49,7 +49,7 @@ docker --version # >=24.0.0
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/data-pipelines-deno-typescript-course.git
+git clone https://github.com/paiml/data-pipelines-deno-typescript-course.git
 cd data-pipelines-deno-typescript-course
 
 # Initialize Deno configuration
@@ -309,14 +309,13 @@ deployctl deploy --project=eu-usa-pipeline src/main.ts
 ## 📖 Documentation
 
 - [Course Specification](./docs/specifications/course-repository-data-pipelines-deno.md) - Complete course details
-- [Architecture Guide](./docs/architecture/README.md) - System design
 - [API Reference](./docs/api/README.md) - Module documentation
 - [Quality Gates](./docs/quality-gates.md) - Quality standards
-- [AI Patterns](./docs/ai-patterns.md) - Effective AI usage
+- [AI Patterns](./docs/ai-patterns/README.md) - Effective AI usage
 
 ## 🤝 Contributing
 
-1. Follow the [Code of Conduct](./CODE_OF_CONDUCT.md)
+1. Follow the Code of Conduct
 2. Check the [ROADMAP.md](./ROADMAP.md) for current tasks
 3. Create tickets for features >3 hours
 4. Maintain 90% test coverage
@@ -324,7 +323,7 @@ deployctl deploy --project=eu-usa-pipeline src/main.ts
 
 ## 📝 License
 
-This course is proprietary educational content. See [LICENSE](./LICENSE) for details.
+This course is proprietary educational content.
 
 ## 🙏 Acknowledgments
 
